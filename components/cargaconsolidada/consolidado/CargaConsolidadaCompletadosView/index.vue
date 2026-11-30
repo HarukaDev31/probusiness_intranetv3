@@ -42,6 +42,8 @@
         :show-secondary-search="false"
         :show-filters="true"
         :prominent-toolbar="isAlmacen"
+        :full-width="isAlmacen"
+        :keep-spanish-headers="isEncargadoChina"
         :filter-config="filterConfig"
         :filters-value="filters"
         :show-export="true"
@@ -58,13 +60,13 @@
         <!-- Almacén / Encargado China: barra de filtros de la maqueta (multi-selección con conteo). -->
         <template v-if="isAlmacen" #filters>
           <ConsolidadoFilterBar
-            :title="translateTableText('Carga Consolidada Completada', currentRole)"
+            :title="isEncargadoChina ? 'Carga Consolidada Completada' : translateTableText('Carga Consolidada Completada', currentRole)"
             :search="search"
             :filters="filters"
             :facets="facets"
             :total="totalRecords"
             :overall="facetsTotal"
-            :english="usesEnglishTableHeaders(currentRole) && String(displayRole || '').trim().toLowerCase() !== ROLES.ENCARGADO_CHINA.toLowerCase()"
+            :english="usesEnglishTableHeaders(currentRole) && !isEncargadoChina"
             :status-labels="ESTADO_LABEL_MAP_ALMACEN"
             :hidden-statuses="['PENDIENTE', 'RECIBIENDO']"
             :hide-back-button="!backRoute"
@@ -130,6 +132,7 @@
         </template>
       </div>
     </div>
+    <ChinaStagesDrawer v-if="isEncargadoChina" :container="etapasSelected" :options="etapasOptions" :stage="etapaAbierta" @close="etapasId = null" @save="saveEtapas" />
   </div>
 </template>
 
@@ -145,6 +148,9 @@ import { ID_ORGANIZACION_ADMIN, ROLES, esOrganizacionSocio, roleEsComoJefeImport
 import { useUserRole } from '~/composables/auth/useUserRole'
 import { useSpinner } from '~/composables/commons/useSpinner'
 import { useModal } from '~/composables/commons/useModal'
+import { chinaNumeroColumn, useChinaStages } from '~/composables/china-caja/useChinaStages'
+import ChinaStageCell from '~/components/china-caja/ChinaStageCell.vue'
+import ChinaStagesDrawer from '~/components/china-caja/ChinaStagesDrawer.vue'
 import CreateConsolidadoModal from '~/components/cargaconsolidada/consolidado/CreateConsolidadoModal/index.vue'
 import TextModal from '~/components/commons/TextModal.vue'
 import { USelect } from '#components'
@@ -697,6 +703,19 @@ const cbmImoColumn: TableColumn<any> = {
   cell: ({ row }) => formatNumber(row.original.cbm_total_imo ?? 0, 2),
 }
 
+// Encargado China: avance de las 3 etapas; abre el panel.
+const { isEncargadoChina, selected: etapasSelected, selectedId: etapasId, openStage: etapaAbierta, options: etapasOptions, loadStages, open: openEtapas, save: saveEtapas, containerOf } = useChinaStages()
+const etapasColumn: TableColumn<any> = {
+  id: 'etapas',
+  header: 'Etapas',
+  cell: ({ row }) => {
+    const container = containerOf(row.original.id)
+    return container ? h(ChinaStageCell, { container, onOpen: () => openEtapas(row.original.id) }) : '—'
+  },
+}
+onMounted(loadStages)
+const numeroColumn = chinaNumeroColumn(currentPage, itemsPerPage)
+
 const getColumns = () => {
   let result: TableColumn<any>[]
   switch (props.role) {
@@ -723,6 +742,12 @@ const getColumns = () => {
   result = result.map((col) => (
     (col as { accessorKey?: string }).accessorKey === 'limite_cbm_imo' ? cbmImoColumn : col
   ))
+  if (isEncargadoChina.value) {
+    const index = result.findIndex((col) => (col as { accessorKey?: string }).accessorKey === 'estado_china')
+    const at = index === -1 ? result.length : index
+    result = [...result.slice(0, at), etapasColumn, ...result.slice(at)]
+    result = [numeroColumn, ...result]
+  }
   return result
 }
 
@@ -738,7 +763,7 @@ const getColorByEstado = (estado: string) => {
   if (!estado) return 'neutral'
   if (estado === 'PENDIENTE') return 'warning'
   if (estado === 'RECIBIENDO') return 'info'
-  if (estado === 'COMPLETADO') return 'success'
+  if (estado === 'COMPLETADO' || estado === 'CERRADO') return 'success'
   return 'neutral'
 }
 
