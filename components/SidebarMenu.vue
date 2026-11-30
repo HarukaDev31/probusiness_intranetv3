@@ -588,14 +588,17 @@ const getCustomMenuName = (itemName: string, childName: string) => {
   return childName
 }
 
+const isEncargadoChina = computed(() => String(displayRole.value || '').trim().toLowerCase() === ROLES.ENCARGADO_CHINA.toLowerCase())
+
 // #2349: Encargado China (Armando) comparte pantallas con el almacén, pero su menú va en español.
 const menuEnIngles = computed(() => usesEnglishTableHeaders(currentRole.value)
   && String(displayRole.value || '').trim().toLowerCase() !== ROLES.ENCARGADO_CHINA.toLowerCase())
 
 const displayMenuName = (name: string, parentName?: string, nameEn?: string) => {
   const custom = parentName ? getCustomMenuName(parentName, name) : name
-  // #2383: con el menú en español, la pestaña «Finished» de Carga Consolidada se llama «Cerrados».
-  if (!menuEnIngles.value) return custom === 'Finished' ? 'Cerrados' : custom
+  // #2383: con el menú en español, la pestaña «Finished» de Carga Consolidada se llama «Cerrados»;
+  // para el Encargado China (PRY-26-0005) se llama «Embarcados».
+  if (!menuEnIngles.value) return custom === 'Finished' ? (isEncargadoChina.value ? 'Embarcados' : 'Cerrados') : custom
   if (parentName && custom !== name) return custom
   return translateMenuLabel(name, currentRole.value, nameEn)
 }
