@@ -41,8 +41,9 @@ export function useChinaCashHistory(money: (value: number) => string, signed: (v
       }
       previous = groups.get(key)!
     }
-    // Solo se resalta el periodo del primer mes abierto (el que toca cerrar), no los siguientes.
-    const firstOpen = data.value.rows.find((row) => !row.closed)?.month
+    // Solo se resalta el mes que toca cerrar: el primero abierto después del último cerrado (no los siguientes ni meses viejos sin cierre).
+    const lastClosed = data.value.rows.map((row) => row.closed).lastIndexOf(true)
+    const firstOpen = data.value.rows.slice(lastClosed + 1).find((row) => !row.closed)?.month
     return [...groups].sort(([a], [b]) => a - b).map(([key, list]) => {
       const last = list[list.length - 1]!
       const empty = list.length === 1 && !data.value.rows.includes(list[0]!)
