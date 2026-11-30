@@ -1,11 +1,11 @@
-/** Textos de ayuda (ícono «i») de Flujo de caja. */
+/** Textos de ayuda (ícono «i») de Flujo de caja: tal cual la maqueta aprobada. */
 export const CHINA_INFO: Record<string, Array<[string, string]>> = {
   tc: [['Uso:', 'escribe el tipo de cambio general del mes. Los montos se guardan en RMB; con él se ven en USD y entran los fletes.'], ['Cerrado:', 'en un mes cerrado el TC queda fijo.']],
   cerrar: [['Uso:', 'se habilita solo en el último mes abierto. Pide el saldo del estado de cuenta y lo compara con el sistema.'], ['Resultado:', 'el saldo final pasa como saldo inicial del mes siguiente.']],
-  saldo: [['Fuente:', 'último saldo escrito en un cierre semanal. No se calcula con movimientos.'], ['Sin cierres:', 'muestra el saldo inicial del mes.']],
+  saldo: [['Fórmula:', 'saldo inicial del mes + ingresos reales − egresos reales hasta hoy.'], ['Fuente:', 'cierre del mes anterior y movimientos confirmados.']],
   ingresos: [['Fuente:', 'Operaciones (cobros confirmados) y Pago a proveedores (USD del socio ya cambiados a RMB).'], ['Debajo:', 'lo proyectado: cobros pendientes con fecha de llegada del contenedor.']],
   egresos: [['Fuente:', 'Estado de contenedores (fletes), Pago a proveedores (RMB pagado), Costos fijos e Inversiones.'], ['Debajo:', 'lo que falta salir en el periodo.']],
-  util: [['Fórmula:', 'ingresos − egresos del periodo.'], ['Negativo:', 'si sale más de lo que entra se ve en rojo.'], ['Debajo:', 'lo proyectado al cierre de la semana o del mes.']],
+  util: [['Fórmula:', 'ingresos − egresos del periodo (= saldo final − saldo inicial).'], ['Negativo:', 'si terminas con menos de lo que iniciaste sale en rojo.'], ['Debajo:', 'lo proyectado al cierre de la semana o del mes.']],
   weeks: [['Barras:', 'verde = ingresos, naranja = egresos. Sólido ya pasó, rayado está por pasar.'], ['Uso:', 'clic en una semana para filtrar.'], ['Semanas:', 'de lunes a domingo. Se cierran el lunes siguiente, antes de mover dinero.'], ['Cerrar semana:', 'sube el pantallazo del banco, el saldo y los USD por cambiar. Luego queda solo lectura.']],
   cliIn: [['Fórmula:', 'suma de cobros e ingresos de cada cliente en el periodo (reales + proyectados).'], ['%:', 'participación sobre el total de ingresos.']],
   cliOut: [['Fórmula:', 'suma de pagos a proveedores de cada cliente en el periodo.'], ['Generales:', 'fletes, costos fijos e inversiones no son de un solo cliente y se agrupan aparte.']],
