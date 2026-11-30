@@ -77,7 +77,7 @@ export function useChinaContainers() {
   async function update(id: number, values: ChinaContainerValues) {
     const quiet = Object.keys(values).every((key) => ['telex', 'bl_official', 'remove_bl_official'].includes(key))
     const action = async () => {
-      const updated = (await ChinaCajaService.updateContainer(id, values)).data
+      const updated = await ChinaCajaService.updateContainer(id, values)
       rows.value = rows.value.map((row) => (row.id === updated.id ? updated : row))
     }
     const ok = quiet ? await quietRun(action) : await run(action)

@@ -50,7 +50,7 @@ export function useChinaStages() {
   async function save(id: number, values: ChinaContainerValues): Promise<boolean> {
     try {
       // Se reemplaza solo la fila guardada (más rápido que volver a pedir toda la lista).
-      const updated = (await ChinaCajaService.updateContainer(id, values)).data
+      const updated = await ChinaCajaService.updateContainer(id, values)
       rows.value = rows.value.map((row) => (row.id === updated.id ? updated : row))
       return true
     } catch (error: unknown) {

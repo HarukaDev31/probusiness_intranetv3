@@ -24,7 +24,8 @@ export class ChinaCajaService extends BaseService {
       else if (typeof value === 'boolean') form.append(key, value ? '1' : '0')
       else form.append(key, value === null ? '' : String(value))
     })
-    return this.apiCall<One<ChinaContainer>>(`${this.baseUrl}/contenedores/${id}`, { method: 'POST', body: form })
+    // El backend responde la fila del contenedor sin envolver ({ success, id, label, data: {...} }).
+    return this.apiCall<ChinaContainer & { success: boolean }>(`${this.baseUrl}/contenedores/${id}`, { method: 'POST', body: form })
   }
 
   static payFreight(ids: number[], paidOn: string, voucher: File | null) {
