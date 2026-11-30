@@ -48,7 +48,7 @@ export const CHINA_CONTAINER_CHIPS: Array<{ key: string; label: string; match: (
   { key: 'bl', label: 'sin BL oficial', match: (row) => !row.data.bl_official_name },
   { key: 'telex', label: 'sin Telex', match: (row) => !row.data.telex },
   { key: 'cobro', label: 'cobro pendiente', match: (row) => row.collection !== 'paid' },
-  { key: 'flete', label: 'flete por pagar', match: (row) => !row.freight.paid && !!row.data.freight_usd }
+  { key: 'flete', label: 'flete por pagar', match: (row) => !row.freight.paid }
 ]
 
 export interface ChinaContainerField { key: keyof ChinaContainerData; label: string; type: 'text' | 'date' | 'amount'; placeholder?: string; wide?: boolean }

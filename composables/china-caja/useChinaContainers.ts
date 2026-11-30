@@ -1,5 +1,6 @@
 import { computed, ref } from 'vue'
 import { useChinaAction } from '~/composables/china-caja/useChinaAction'
+import { useModal } from '~/composables/commons/useModal'
 import { CHINA_CONTAINER_CHIPS, CHINA_CONTAINER_GROUP, CHINA_CONTAINER_TAB, CHINA_FILTER_ALL } from '~/constants/chinaCaja'
 import { ChinaCajaService } from '~/services/chinaCajaService'
 import type { ChinaContainer, ChinaContainerGroup, ChinaContainerValues } from '~/types/china-caja'
@@ -10,6 +11,7 @@ const GROUP_ORDER = Object.keys(CHINA_CONTAINER_GROUP) as ChinaContainerGroup[]
 /** Estado de contenedores: lista, filtros y pagos de flete. Los estados vienen calculados del backend. */
 export function useChinaContainers() {
   const { run } = useChinaAction('Estado de contenedores')
+  const { showError } = useModal()
   const rows = ref<ChinaContainer[]>([])
   const loading = ref(true)
   const error = ref('')
@@ -42,14 +44,16 @@ export function useChinaContainers() {
   const cards = computed(() => {
     const sum = (list: ChinaContainer[]) => list.reduce((total, row) => total + (row.data.freight_usd || 0), 0)
     const paid = shown.value.filter((row) => row.freight.paid)
-    const unpaid = shown.value.filter((row) => !row.freight.paid && row.data.freight_usd)
+    const unpaid = shown.value.filter((row) => !row.freight.paid)
     return [
       { label: 'SUMA TOTAL DEL FLETE', value: usd(sum(shown.value)), sub: `${shown.value.length} contenedores`, accent: 'var(--cc-ink)', tone: 'cc-t-ink' },
       { label: 'FLETE PAGADO', value: usd(sum(paid)), sub: `${paid.length} pagados`, accent: 'var(--cc-green)', tone: 'cc-t-green' },
       { label: 'FLETE POR PAGAR', value: usd(sum(unpaid)), sub: `${unpaid.length} pendientes`, accent: 'var(--cc-orange)', tone: 'text-(--cc-orange-ink)' }
     ]
   })
-  const countryItems = computed(() => [{ value: CHINA_FILTER_ALL, label: 'Todos' }, ...[...new Set(rows.value.map((row) => row.country))].filter(Boolean).map((value) => ({ value, label: value }))])
+  const countries = ref<string[]>([])
+  /** Todos los países con socio (Perú, Bolivia, Ecuador, Chile…), aunque hoy no tengan contenedor en la lista. */
+  const countryItems = computed(() => [{ value: CHINA_FILTER_ALL, label: 'Todos' }, ...[...new Set([...countries.value, ...rows.value.map((row) => row.country)])].filter(Boolean).sort().map((value) => ({ value, label: value }))])
   const groupItems = [{ value: CHINA_FILTER_ALL, label: 'Todos' }, ...GROUP_ORDER.filter((key) => key !== 'completed').map((value) => ({ value, label: CHINA_CONTAINER_GROUP[value].label }))]
   const hasFilters = computed(() => !!(search.value || chip.value || country.value !== CHINA_FILTER_ALL || group.value !== CHINA_FILTER_ALL))
   const footer = computed(() => `Mostrando ${shown.value.length} de ${inTab.value.length} ${isOpenTab.value ? 'abiertos' : 'completados'} · BL / TLX / COB / FLT: verde listo, naranja pendiente`)
@@ -58,7 +62,9 @@ export function useChinaContainers() {
 
   async function load() {
     try {
-      rows.value = (await ChinaCajaService.containers()).data
+      const response = await ChinaCajaService.containers()
+      rows.value = response.data
+      countries.value = response.options?.countries || []
       error.value = ''
     } catch (e: unknown) {
       error.value = e instanceof Error ? e.message : 'No se pudo cargar la lista.'
@@ -67,11 +73,26 @@ export function useChinaContainers() {
     }
   }
 
-  function update(id: number, values: ChinaContainerValues) {
-    return run(async () => {
+  /** Telex y archivos se guardan sin pantalla de carga; si algo falla se recarga para mostrar lo que quedó guardado. */
+  async function update(id: number, values: ChinaContainerValues) {
+    const quiet = Object.keys(values).every((key) => ['telex', 'bl_official', 'remove_bl_official'].includes(key))
+    const action = async () => {
       const updated = (await ChinaCajaService.updateContainer(id, values)).data
       rows.value = rows.value.map((row) => (row.id === updated.id ? updated : row))
-    })
+    }
+    const ok = quiet ? await quietRun(action) : await run(action)
+    if (!ok) await load()
+    return ok
+  }
+
+  async function quietRun(action: () => Promise<void>) {
+    try {
+      await action()
+      return true
+    } catch (e: unknown) {
+      showError('Estado de contenedores', e instanceof Error ? e.message : 'No se pudo guardar.')
+      return false
+    }
   }
 
   /** Sin voucher = confirmado manualmente. */

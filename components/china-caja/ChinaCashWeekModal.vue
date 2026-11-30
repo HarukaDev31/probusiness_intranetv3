@@ -22,7 +22,7 @@
     </template>
     <template #footer>
       <button type="button" class="cc-btn cc-btn--plain" @click="emit('close')">Cancelar</button>
-      <button type="button" class="cc-btn" :disabled="balance === null || !screenshot" @click="save">Cerrar semana</button>
+      <button type="button" class="cc-btn" :disabled="typed === null || !screenshot" @click="save">Cerrar semana</button>
     </template>
   </ChinaWindow>
 </template>
@@ -42,10 +42,13 @@ const screenshot = ref<File | null>(null)
 
 const title = computed(() => (props.week ? `Cerrar semana ${props.week.index + 1} (${weekRange(props.week)})` : 'Cerrar semana'))
 const usdTotal = computed(() => (props.week?.usd_to_exchange || []).reduce((sum, row) => sum + row.usd, 0))
-const difference = computed(() => (balance.value === null || !props.week || props.week.system_balance === null ? null : balance.value - props.week.system_balance))
+/** Sin saldo escrito (o el campo vacío, que llega como NaN) no hay diferencia que mostrar. */
+const typed = computed(() => (typeof balance.value === 'number' && Number.isFinite(balance.value) ? balance.value : null))
+const difference = computed(() => (typed.value === null || !props.week || props.week.system_balance === null ? null : typed.value - props.week.system_balance))
 const differenceText = computed(() => {
   if (difference.value === null) return '—'
   if (Math.abs(difference.value) < 1) return 'Cuadra'
+  // Un solo signo delante del símbolo: +¥120 / −¥120.
   return `${difference.value > 0 ? '+' : ''}${signedRmb(difference.value)}`
 })
 
@@ -61,6 +64,6 @@ function carried(row: ChinaUsdToExchange) {
 }
 
 function save() {
-  if (props.week && balance.value !== null && screenshot.value) emit('save', props.week.starts_on, balance.value, screenshot.value)
+  if (props.week && typed.value !== null && screenshot.value) emit('save', props.week.starts_on, typed.value, screenshot.value)
 }
 </script>

@@ -111,13 +111,19 @@ const icons: Record<HomeStatsCardKey, string> = {
   containers: 'mingcute:ship-line',
 }
 
+/** Orden de la maqueta del Encargado China. */
+const SPANISH_ORDER: HomeStatsCardKey[] = ['containers', 'cbm', 'warehouse', 'customers', 'codes']
+
 const visibleCards = computed(() => {
+  if (props.spanish) {
+    return [...props.cards].sort((a, b) => SPANISH_ORDER.indexOf(a.key) - SPANISH_ORDER.indexOf(b.key))
+  }
   if (props.variant === 'almacen') {
     return props.cards.filter(card => card.key !== 'warehouse')
   }
   return props.cards
 })
-const cardCount = computed(() => props.variant === 'socio' ? 5 : 4)
+const cardCount = computed(() => props.variant === 'socio' || props.spanish ? 5 : 4)
 
 function labelFor(key: HomeStatsCardKey) {
   if (props.spanish) return SPANISH_LABELS[key]

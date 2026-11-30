@@ -31,14 +31,14 @@
       <span class="cc-caps">CHECKLIST</span>
       <div class="cc-item" :class="state(hasBl, container.status.bl_due)">
         <i>{{ icon(hasBl, container.status.bl_due) }}</i>
-        <span class="cc-stack flex-1 !gap-0"><span class="text-sm font-semibold">BL oficial</span><span class="cc-sub cc-cut">{{ container.data.bl_official_name || dueText(container.status.bl_from, container.status.bl_due, '3 semanas tras zarpe', '3 semanas después del zarpe') }}</span></span>
+        <span class="cc-stack flex-1 !gap-0"><span class="text-sm font-semibold">BL oficial</span><span class="cc-sub" :class="{ 'cc-cut': hasBl }">{{ uploading ? 'Subiendo…' : container.data.bl_official_name || dueText(container.status.bl_from, container.status.bl_due, '3 semanas tras zarpe', '3 semanas después del zarpe') }}</span></span>
         <span v-if="hasBl" class="flex gap-1.5"><button type="button" class="cc-btn cc-btn--plain cc-btn--xs" @click="viewer = true">Ver</button><button type="button" class="cc-btn cc-btn--plain cc-btn--xs !text-(--cc-red)" title="Quitar BL" @click="removeBl">Quitar</button></span>
-        <label v-else class="cc-btn cc-btn--soft cc-btn--xs"><UIcon name="i-lucide-upload" class="size-[13px]" />Subir BL<input type="file" class="hidden" :accept="CHINA_FILE_ACCEPT" @change="uploadBl"></label>
+        <label v-else class="cc-btn cc-btn--soft cc-btn--xs flex-none" :class="{ 'pointer-events-none opacity-60': uploading }"><UIcon :name="uploading ? 'i-lucide-loader-circle' : 'i-lucide-upload'" class="size-[13px]" :class="{ 'animate-spin': uploading }" />{{ uploading ? 'Subiendo' : 'Subir BL' }}<input type="file" class="hidden" :accept="CHINA_FILE_ACCEPT" :disabled="uploading" @change="uploadBl"></label>
       </div>
-      <div class="cc-item" :class="state(container.data.telex, container.status.arrival_due)">
-        <i>{{ icon(container.data.telex, container.status.arrival_due) }}</i>
-        <span class="cc-stack flex-1 !gap-0"><span class="text-sm font-semibold">Telex</span><span class="cc-sub">{{ container.data.telex ? 'Liberado' : arrivalDue }}</span></span>
-        <select class="cc-telex" :class="{ on: container.data.telex }" aria-label="Telex" :value="container.data.telex ? 'SI' : 'NO'" @change="onTelex"><option value="NO">NO</option><option value="SI">SÍ</option></select>
+      <div class="cc-item" :class="state(telex, container.status.arrival_due)">
+        <i>{{ icon(telex, container.status.arrival_due) }}</i>
+        <span class="cc-stack flex-1 !gap-0"><span class="text-sm font-semibold">Telex</span><span class="cc-sub">{{ telex ? 'Liberado' : arrivalDue }}</span></span>
+        <select class="cc-telex" :class="{ on: telex }" aria-label="Telex" :value="telex ? 'SI' : 'NO'" @change="onTelex"><option value="NO">NO</option><option value="SI">SÍ</option></select>
       </div>
       <div class="cc-item" :class="container.collection === 'partial' ? 'mid' : state(container.collection === 'paid', true)">
         <i>{{ container.collection === 'partial' ? '◐' : icon(container.collection === 'paid', true) }}</i>
@@ -79,6 +79,9 @@ const { showConfirmation } = useModal()
 const form = reactive<Record<string, string>>({})
 const freight = ref<number | null>(null)
 const viewer = ref(false)
+/** Telex y BL oficial se ven al instante; si el guardado falla vuelven a lo que diga el sistema. */
+const telex = ref(false)
+const uploading = ref(false)
 
 const original = (key: string) => String(props.container.data[key as keyof ChinaContainer['data']] ?? '')
 const hasBl = computed(() => !!props.container.data.bl_official_name)
@@ -102,6 +105,10 @@ function fill() {
 watch(() => props.container, (next, previous) => {
   if (!previous || next.id !== previous.id || JSON.stringify(next.data) !== JSON.stringify(previous.data)) fill()
 }, { immediate: true })
+watch(() => props.container, (next) => {
+  telex.value = next.data.telex
+  uploading.value = false
+}, { immediate: true })
 
 function state(done: boolean, due: boolean) {
   return done ? 'ok' : due ? '' : 'wait'
@@ -122,8 +129,13 @@ function save() {
 }
 
 function uploadBl(event: Event) {
-  const file = (event.target as HTMLInputElement).files?.[0]
-  if (file) emit('update', { bl_official: file })
+  const input = event.target as HTMLInputElement
+  const file = input.files?.[0]
+  // Se limpia para poder volver a elegir el mismo archivo si falló.
+  input.value = ''
+  if (!file) return
+  uploading.value = true
+  emit('update', { bl_official: file })
 }
 
 function removeBl() {
@@ -131,7 +143,8 @@ function removeBl() {
 }
 
 function onTelex(event: Event) {
-  emit('update', { telex: (event.target as HTMLSelectElement).value === 'SI' })
+  telex.value = (event.target as HTMLSelectElement).value === 'SI'
+  emit('update', { telex: telex.value })
 }
 
 function confirmManual() {
