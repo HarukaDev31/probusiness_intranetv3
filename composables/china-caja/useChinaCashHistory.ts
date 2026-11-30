@@ -27,13 +27,27 @@ export function useChinaCashHistory(money: (value: number) => string, signed: (v
 
   const periods = computed(() => {
     const groups = new Map<number, ChinaCashHistory['rows']>()
+    const keyOf = (month: string) => Math.floor((Number(month.slice(5)) - 1) / grain.value)
     data.value.rows.forEach((row) => {
-      const key = Math.floor((Number(row.month.slice(5)) - 1) / grain.value)
-      groups.set(key, [...(groups.get(key) || []), row])
+      groups.set(keyOf(row.month), [...(groups.get(keyOf(row.month)) || []), row])
     })
-    return [...groups].map(([key, list]) => {
+    // Periodos sin movimientos (p. ej. T2) también se muestran, en cero y con el saldo que traían.
+    const keys = [...groups.keys()]
+    for (let key = Math.min(...keys), previous: ChinaCashHistory['rows'] = []; keys.length && key <= Math.max(...keys); key++) {
+      if (!groups.has(key)) {
+        const carried = previous[previous.length - 1]?.final ?? 0
+        const month = `${year.value}-${String(key * grain.value + grain.value).padStart(2, '0')}`
+        groups.set(key, [{ month, closed: true, opening: carried, income: 0, income_projected: 0, expense: 0, expense_projected: 0, profit: 0, final: carried, bank: null }])
+      }
+      previous = groups.get(key)!
+    }
+    // Solo se resalta el periodo del primer mes abierto (el que toca cerrar), no los siguientes.
+    const firstOpen = data.value.rows.find((row) => !row.closed)?.month
+    return [...groups].sort(([a], [b]) => a - b).map(([key, list]) => {
       const last = list[list.length - 1]!
-      const closed = list.length === grain.value && list.every((row) => row.closed)
+      const empty = list.length === 1 && !data.value.rows.includes(list[0]!)
+      const closed = empty || (list.length === grain.value && list.every((row) => row.closed))
+      const open = firstOpen !== undefined && keyOf(firstOpen) === key
       const sum = (pick: (row: (typeof list)[number]) => number) => list.reduce((total, row) => total + pick(row), 0)
       const from = key * grain.value
       const letter = grain.value === 3 ? 'T' : 'S'
@@ -42,7 +56,7 @@ export function useChinaCashHistory(money: (value: number) => string, signed: (v
         label: grain.value === 1 ? chinaMonthName(last.month) : `${letter}${key + 1} · ${MONTH_SHORT[from]}–${MONTH_SHORT[from + grain.value - 1]}`,
         short: grain.value === 1 ? MONTH_SHORT[from]! : `${letter}${key + 1}`,
         month: grain.value === 1 ? last.month : '',
-        closed, opening: list[0]!.opening, final: last.final, bank: closed ? last.final + differences : null,
+        closed, open, empty, opening: list[0]!.opening, final: last.final, bank: closed && !empty ? last.final + differences : null,
         income: sum((row) => row.income), incomeProjected: sum((row) => row.income_projected),
         expense: sum((row) => row.expense), expenseProjected: sum((row) => row.expense_projected),
         incomeTotal: sum((row) => row.income + row.income_projected), expenseTotal: sum((row) => row.expense + row.expense_projected),
@@ -64,7 +78,7 @@ export function useChinaCashHistory(money: (value: number) => string, signed: (v
     const finalTone = (value: number) => (value < 0 ? 'cc-t-red' : 'cc-t-ink')
     const row = (label: string, cell: (period: (typeof list)[number], index: number) => [string, string], options: Partial<MatrixRow> = {}): MatrixRow => ({
       label, total: '', totalTone: '', weight: 'font-normal', small: false, strong: false, ...options,
-      cells: list.map((period, index) => ({ text: cell(period, index)[0], tone: cell(period, index)[1], open: !period.closed }))
+      cells: list.map((period, index) => ({ text: cell(period, index)[0], tone: cell(period, index)[1], open: period.open }))
     })
     const percent = (index: number, key: 'incomeTotal' | 'expenseTotal', upIsGood: boolean): [string, string] => {
       const value = index ? variation(list[index]![key], list[index - 1]![key]) : null
@@ -80,7 +94,7 @@ export function useChinaCashHistory(money: (value: number) => string, signed: (v
       row('% vs anterior', (_, i) => percent(i, 'expenseTotal', false), { small: true }),
       row('Utilidad', (p) => [signed(p.profit), profitTone(p.profit)], { weight: 'font-bold', strong: true, total: signed(totals.value.profit), totalTone: profitTone(totals.value.profit) }),
       row('Saldo final', (p) => [signed(p.final), finalTone(p.final)], { weight: 'font-bold', total: signed(last.final), totalTone: finalTone(last.final) }),
-      row('Según banco', (p) => (p.bank === null ? ['Pendiente', 'cc-t-faint'] : [`${cuadra(p) ? '✓ ' : ''}${signed(p.bank)}`, cuadra(p) ? 'cc-t-green' : 'cc-t-red'])),
+      row('Según banco', (p) => (p.bank === null ? [p.empty ? 'Sin movimientos' : 'Pendiente', 'cc-t-faint'] : [`${cuadra(p) ? '✓ ' : ''}${signed(p.bank)}`, cuadra(p) ? 'cc-t-green' : 'cc-t-red'])),
       row('diferencia', (p) => {
         if (p.bank === null) return ['—', 'cc-t-faint']
         if (cuadra(p)) return ['Cuadra', 'cc-t-green']

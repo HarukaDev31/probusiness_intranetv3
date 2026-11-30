@@ -20,7 +20,7 @@
             </template>
           </span>
           <span class="cc-list-title">{{ row.type === 'out' ? 'Por pagar · ' : '' }}{{ row.title }}</span>
-          <span class="cc-sub cc-cut">{{ late ? `${row.detail} · arribo ${short(row.arrival_on)} · venció ${short(row.due_on)}` : row.detail }}</span>
+          <span class="cc-sub cc-cut">{{ late ? [row.detail, row.arrival_on ? `arribo ${short(row.arrival_on)}` : '', `venció ${short(row.due_on)}`].filter(Boolean).join(' · ') : row.detail }}</span>
         </span>
         <span class="cc-list-side">
           <span class="cc-list-amount" :class="row.type === 'in' ? 'cc-t-green' : 'cc-t-orange'">{{ row.type === 'in' ? '+' : '−' }}{{ money(row.amount) }}</span>

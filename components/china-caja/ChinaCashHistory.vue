@@ -20,8 +20,8 @@
         <div class="cc-matrix" :style="{ minWidth: `${310 + periods.length * 112}px` }">
           <div class="cc-matrix-row cc-matrix-head" :style="columns">
             <div>CONCEPTO</div>
-            <div v-for="period in periods" :key="period.label" class="flex flex-col items-end gap-[3px] !py-2" :class="{ open: !period.closed }">
-              <span :class="period.closed ? 'font-medium' : 'font-bold text-(--cc-orange-ink)'">{{ period.label.toUpperCase() }}</span>
+            <div v-for="period in periods" :key="period.label" class="flex flex-col items-end gap-[3px] !py-2" :class="{ open: period.open }">
+              <span :class="period.open ? 'font-bold text-(--cc-orange-ink)' : 'font-medium'">{{ period.label.toUpperCase() }}</span>
               <button v-if="period.month" type="button" class="cc-see" @click="emit('view', period.month)">Ver mes</button>
             </div>
             <div class="!text-(--cc-ink)">TOTAL {{ year }}</div>
