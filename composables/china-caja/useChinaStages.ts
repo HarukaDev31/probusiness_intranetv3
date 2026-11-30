@@ -49,11 +49,13 @@ export function useChinaStages() {
   /** Guarda sin pantalla de carga: el dato se actualiza en segundo plano y solo avisa si falla. */
   async function save(id: number, values: ChinaContainerValues): Promise<boolean> {
     try {
-      await ChinaCajaService.updateContainer(id, values)
-      await fetchRows()
+      // Se reemplaza solo la fila guardada (más rápido que volver a pedir toda la lista).
+      const updated = (await ChinaCajaService.updateContainer(id, values)).data
+      rows.value = rows.value.map((row) => (row.id === updated.id ? updated : row))
       return true
     } catch (error: unknown) {
       showError('Etapas', error instanceof Error ? error.message : 'No se pudo guardar.')
+      await fetchRows().catch(() => undefined)
       return false
     }
   }

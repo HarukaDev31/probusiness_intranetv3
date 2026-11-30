@@ -8,7 +8,7 @@
             <button type="button" title="Cerrar" class="grid size-[38px] flex-none place-items-center rounded-[10px] text-(--cc-body) hover:bg-(--cc-empty)" @click="emit('close')"><UIcon name="i-lucide-x" class="size-5" /></button>
           </div>
           <div class="flex items-center gap-3.5">
-            <div class="cc-segs cc-segs--lg"><span v-for="stage in container.progress.stages" :key="stage.number" :style="{ flex: stage.total }"><i><span :class="stage.done >= stage.total ? 'bg-(--cc-green)' : 'bg-(--cc-orange)'" :style="{ width: `${Math.round(stage.done / stage.total * 100)}%` }" /></i><span class="cc-cut">{{ CHINA_STAGE_SEGMENT[stage.number] }}</span></span></div>
+            <div class="cc-segs cc-segs--lg"><span v-for="stage in container.progress.stages" :key="stage.number" :style="{ flex: stage.total }"><i><span :class="stage.done >= stage.total ? 'bg-(--cc-green)' : 'bg-(--cc-orange)'" :style="{ width: `${Math.round(stage.done / stage.total * 100)}%` }" /></i><span class="leading-tight">{{ CHINA_STAGE_SEGMENT[stage.number] }}</span></span></div>
             <span class="text-[28px] font-bold leading-none" :class="container.progress.complete ? 'cc-t-green' : ''">{{ container.progress.percent }}%</span>
           </div>
         </div>
@@ -65,23 +65,46 @@
                   <button type="button" class="cc-link" @click="navigateTo(operationLink)">Ir a Operaciones →</button>
                 </div>
                 <div class="cc-box cc-box--col">
-                  <div class="flex items-center gap-3">
-                    <span class="cc-check !cursor-default" :class="{ on: container.data.bl_draft_name }">{{ container.data.bl_draft_name ? '✓' : '' }}</span>
-                    <span class="cc-stack flex-1"><span class="text-sm font-medium">BL draft</span><span class="cc-sub cc-cut">{{ container.data.bl_draft_name || 'Sube el BL draft (solo Excel)' }}</span></span>
-                    <a v-if="container.bl_draft_url && draftIsSheet" :href="container.bl_draft_url" target="_blank" rel="noopener" class="cc-link">Descargar</a>
-                    <button v-else-if="container.bl_draft_url" type="button" class="cc-link" @click="viewer = true">Ver</button>
-                    <button v-if="container.data.bl_draft_name" type="button" class="cc-link cc-link--danger" @click="save({ remove_bl_draft: true })">Quitar</button>
-                    <label class="cc-btn cc-btn--soft !rounded-lg !px-3 !py-[7px] !text-[13px]">{{ container.data.bl_draft_name ? 'Reemplazar' : 'Subir' }}<input type="file" class="hidden" :accept="CHINA_BL_DRAFT_ACCEPT" @change="uploadDraft"></label>
+                  <div class="flex items-start gap-3">
+                    <span class="cc-check !cursor-default mt-0.5" :class="{ on: container.data.bl_draft_name }">{{ container.data.bl_draft_name ? '✓' : '' }}</span>
+                    <span class="cc-stack flex-1">
+                      <span class="text-[15px] font-semibold">BL draft</span>
+                      <span v-if="uploadingDraft" class="cc-sub">Subiendo y leyendo el N. BL…</span>
+                      <span v-else-if="container.data.bl_draft_name" class="cc-sub flex min-w-0 items-center gap-2">
+                        <strong v-if="container.data.bl_number" class="flex-none text-(--cc-ink)">{{ container.data.bl_number }}</strong>
+                        <span class="cc-cut" :title="container.data.bl_draft_name">{{ draftBaseName }}</span>
+                        <span v-if="draftExtension" class="flex-none rounded bg-(--cc-empty) px-1.5 text-[11px] font-semibold">{{ draftExtension }}</span>
+                      </span>
+                      <span v-else class="cc-sub">Sube el BL draft (solo Excel)</span>
+                    </span>
+                    <span class="flex flex-none items-center gap-1.5">
+                      <template v-if="container.data.bl_draft_name && !uploadingDraft">
+                        <a v-if="container.bl_draft_url && draftIsSheet" :href="container.bl_draft_url" target="_blank" rel="noopener" title="Descargar" class="cc-icon-btn"><UIcon name="i-lucide-download" class="size-[18px]" /></a>
+                        <button v-else-if="container.bl_draft_url" type="button" title="Ver" class="cc-icon-btn" @click="viewer = true"><UIcon name="i-lucide-eye" class="size-[18px]" /></button>
+                        <label title="Reemplazar" class="cc-icon-btn cc-icon-btn--orange"><UIcon name="i-lucide-refresh-cw" class="size-[18px]" /><input type="file" class="hidden" :accept="CHINA_BL_DRAFT_ACCEPT" @change="uploadDraft"></label>
+                        <button type="button" title="Eliminar BL draft y su N. BL" class="cc-icon-btn cc-icon-btn--red" @click="removeDraft"><UIcon name="i-lucide-trash-2" class="size-[18px]" /></button>
+                      </template>
+                      <label v-else :title="uploadingDraft ? 'Subiendo…' : 'Subir BL draft'" class="cc-icon-btn" :class="{ 'pointer-events-none': uploadingDraft }">
+                        <UIcon :name="uploadingDraft ? 'i-lucide-loader-circle' : 'i-lucide-upload'" class="size-[18px]" :class="{ 'animate-spin': uploadingDraft }" />
+                        <input type="file" class="hidden" :accept="CHINA_BL_DRAFT_ACCEPT" :disabled="uploadingDraft" @change="uploadDraft">
+                      </label>
+                    </span>
                   </div>
-                  <label class="cc-field pl-[34px]"><span class="flex justify-between"><span>N. BL</span><span class="text-xs" :class="tagTone(container.data.bl_number)">{{ tag(container.data.bl_number) }}</span></span><UInput v-model="form.bl_number" variant="none" placeholder="ej. MEDUQ1234567" :ui="{ base: 'cc-input' }" @change="saveText('bl_number')" /></label>
+                  <label class="cc-field pl-[34px]"><span class="flex justify-between"><span>N. BL</span><span class="text-xs" :class="tagTone(container.data.bl_number)">{{ tag(container.data.bl_number) }}</span></span>
+                    <UInput v-model="form.bl_number" variant="none" placeholder="ej. MEDUQ1234567" :ui="{ base: 'cc-input !pr-10', trailing: 'pe-2' }" @change="saveText('bl_number')">
+                      <template #trailing><button type="button" title="Copiar N. BL" class="grid size-7 place-items-center rounded-md text-(--cc-muted) hover:bg-(--cc-empty) disabled:opacity-40" :disabled="!form.bl_number" @click.prevent="copyBl"><UIcon :name="copied ? 'i-lucide-check' : 'i-lucide-copy'" class="size-4" /></button></template>
+                    </UInput>
+                  </label>
                 </div>
-                <div class="cc-box cc-box--col !gap-2.5 !p-3.5">
-                  <span class="text-sm font-semibold">Datos pendientes de la reserva</span>
-                  <div v-if="container.progress.missing_reservation.length" class="cc-t-deep flex flex-wrap items-center gap-2 text-[13px]">
-                    <span>Falta en reserva:</span><span v-for="name in container.progress.missing_reservation" :key="name" class="rounded-md bg-(--cc-orange-bg) px-2 py-0.5">{{ name }}</span>
-                    <button type="button" class="cc-link" @click="current = 1">Completar →</button>
+                <div v-if="container.progress.missing_reservation.length" class="cc-box cc-box--col !gap-3 !p-4">
+                  <div class="border-l-[3px] border-(--cc-orange) pl-3">
+                    <span class="block text-[15px] font-semibold text-(--cc-ink)">Datos pendientes de la reserva</span>
+                    <span class="cc-sub">Completa la siguiente información para continuar con el proceso.</span>
                   </div>
-                  <span v-else class="cc-t-green text-[13px]">Reserva completa</span>
+                  <div class="flex flex-wrap gap-2">
+                    <span v-for="name in container.progress.missing_reservation" :key="name" class="inline-flex items-center gap-1.5 rounded-full bg-(--cc-orange-bg) px-3 py-1 text-[13px] text-(--cc-ink)"><UIcon name="i-lucide-circle-alert" class="size-4 text-(--cc-orange)" />{{ name }}</span>
+                  </div>
+                  <button type="button" class="cc-link self-start !text-[15px] font-semibold" @click="current = 1">Completar →</button>
                 </div>
               </template>
             </div>
@@ -100,6 +123,7 @@
 <script setup lang="ts">
 import { computed, reactive, ref, watch } from 'vue'
 import VoucherViewerModal from '~/components/pago-proveedor/VoucherViewerModal.vue'
+import { useModal } from '~/composables/commons/useModal'
 import { AMOUNT_UI, CHINA_BL_DRAFT_ACCEPT, CHINA_STAGE_CBM, CHINA_STAGE_SEGMENT } from '~/constants/chinaCaja'
 import type { ChinaContainer, ChinaContainerData, ChinaContainerOptions, ChinaContainerValues, ChinaStage } from '~/types/china-caja'
 
@@ -117,6 +141,9 @@ const freight = ref<number | null>(null)
 const creating = ref('')
 const newName = ref('')
 const viewer = ref(false)
+const uploadingDraft = ref(false)
+const copied = ref(false)
+const { showConfirmation } = useModal()
 
 const creatable = (names: string[], label: string) => [...names, { label, value: NEW }]
 const reservation = computed<Field[]>(() => [
@@ -133,6 +160,8 @@ const reservation = computed<Field[]>(() => [
 const listPath = computed(() => `/cargaconsolidada/${props.container?.closed ? 'completados' : 'abiertos'}`)
 /** El BL draft nuevo es un Excel (no se puede previsualizar: se descarga); los PDF/imágenes anteriores siguen con «Ver». */
 const draftIsSheet = computed(() => /\.xlsx?$/i.test(props.container?.data.bl_draft_name ?? ''))
+const draftExtension = computed(() => /\.([a-z0-9]+)$/i.exec(props.container?.data.bl_draft_name ?? '')?.[1]?.toUpperCase() ?? '')
+const draftBaseName = computed(() => (props.container?.data.bl_draft_name ?? '').replace(/\.[a-z0-9]+$/i, ''))
 const operationText = computed(() => {
   if (props.container?.operation) return `Generado automáticamente · ${props.container.operation.code}`
   return props.container?.operation_to_approve ? 'Pendiente de aprobar en Operaciones' : 'Se marca al aprobar la operación en Operaciones'
@@ -143,6 +172,7 @@ const operationLink = computed(() => {
 })
 
 watch(() => props.container, (container) => {
+  uploadingDraft.value = false
   if (!container) return
   TEXT_KEYS.forEach((key) => { form[key] = String(container.data[key] ?? '') })
   freight.value = container.data.freight_usd
@@ -210,7 +240,31 @@ function create(key: string) {
 }
 
 function uploadDraft(event: Event) {
-  const file = (event.target as HTMLInputElement).files?.[0]
-  if (file) save({ bl_draft: file })
+  const input = event.target as HTMLInputElement
+  const file = input.files?.[0]
+  // Se limpia para poder volver a elegir el mismo archivo.
+  input.value = ''
+  if (!file) return
+  uploadingDraft.value = true
+  save({ bl_draft: file })
+}
+
+/** Quitar el BL draft borra también el N. BL que se leyó de él. */
+function removeDraft() {
+  showConfirmation('¿Eliminar el BL draft?', 'También se borra el N. BL registrado.', () => {
+    form.bl_number = ''
+    save({ remove_bl_draft: true })
+  })
+}
+
+async function copyBl() {
+  if (!form.bl_number) return
+  try {
+    await navigator.clipboard.writeText(form.bl_number)
+    copied.value = true
+    setTimeout(() => { copied.value = false }, 1500)
+  } catch {
+    copied.value = false
+  }
 }
 </script>

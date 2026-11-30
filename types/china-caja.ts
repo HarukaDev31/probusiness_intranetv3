@@ -24,7 +24,7 @@ export interface ChinaContainer {
   status: { group: ChinaContainerGroup; completed: boolean; days_to_arrival: number | null; bl_due: boolean; arrival_due: boolean; bl_from: string | null; arrival_from: string | null }
 }
 
-export interface ChinaContainerOptions { lines: string[]; shippers: string[]; container_types: string[] }
+export interface ChinaContainerOptions { lines: string[]; shippers: string[]; container_types: string[]; countries?: string[] }
 
 export interface ChinaCashTotals { income: number; income_projected: number; expense: number; expense_projected: number; profit: number; profit_projected: number }
 
