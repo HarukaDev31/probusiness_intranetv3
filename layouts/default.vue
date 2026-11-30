@@ -432,25 +432,7 @@ const sidebarCategories = computed(() => {
       const index = reglas.findIndex((regla) => regla(route, name))
       return index === -1 ? 50 : index
     }
-    // Flujo de caja acompaña a Operaciones: solo lo ve quien tiene ese módulo (Encargado China), no el almacén de consolidado.
-    const operaciones = modules.findIndex((mod: { route?: string }) => String(mod.route || '').startsWith('/operaciones-china'))
-    if (operaciones !== -1 && !modules.some((mod: { route?: string }) => String(mod.route || '').startsWith('/flujo-caja'))) {
-      modules.splice(operaciones, 0, {
-        id: 'flujo-caja',
-        name: 'Flujo de caja',
-        nameEn: 'Cash flow',
-        icon: 'i-heroicons-banknotes',
-        route: '/flujo-caja',
-        category: 'Menú',
-        categoryId: 'main',
-        order: 0,
-        isVisible: true,
-        hasNotifications: false,
-        notificationCount: 0,
-        permissions: ['view'],
-        children: []
-      })
-    }
+    // «Flujo de caja» y «Clientes» vienen del back (tabla menu, asignados al rol Encargado China).
     modules.sort((a: { route?: string; name?: string }, b: { route?: string; name?: string }) => ordenChina(a) - ordenChina(b))
     // Younusi (almacén consolidado) no lleva el manual de usuario.
     if (String(displayRole.value || '').trim().toLowerCase() === ROLES.CONTENEDOR_ALMACEN.toLowerCase()) {
@@ -458,14 +440,6 @@ const sidebarCategories = computed(() => {
         const route = String(modules[i].route || '')
         const name = String(modules[i].name || '').trim().toLowerCase()
         if (route.startsWith('/manual-usuario') || name.includes('manual')) modules.splice(i, 1)
-      }
-    }
-    // Armando (Encargado China) no lleva la sección Clientes. Younusi (almacén) sí.
-    if (String(displayRole.value || '').trim().toLowerCase() === ROLES.ENCARGADO_CHINA.toLowerCase()) {
-      for (let i = modules.length - 1; i >= 0; i--) {
-        const route = String(modules[i].route || '')
-        const name = String(modules[i].name || '').trim().toLowerCase()
-        if (route.startsWith('/clientes-china') || name === 'clientes') modules.splice(i, 1)
       }
     }
     // #2388: íconos de la maqueta de Miguel, en el mismo orden que las reglas de arriba.
