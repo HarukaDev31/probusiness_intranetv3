@@ -4,7 +4,7 @@
       <div class="cc-line"><span class="cc-t-muted">Saldo en banco según sistema</span><strong>{{ week.system_balance === null ? '—' : signedRmb(week.system_balance) }}</strong></div>
       <ChinaFileDrop :file="screenshot" label="Pantallazo del saldo de la cuenta" hint="Subir pantallazo" @pick="(file) => { screenshot = file }" />
       <label class="cc-field">Saldo con el que cierra la cuenta (¥)
-        <UInputNumber v-model="balance" :step="0.01" variant="none" placeholder="0" :ui="{ ...AMOUNT_UI, base: 'cc-input !text-[17px] font-semibold' }" />
+        <UInputNumber v-model="balance" @input="onTyping" :step="0.01" variant="none" placeholder="0" :ui="{ ...AMOUNT_UI, base: 'cc-input !text-[17px] font-semibold' }" />
       </label>
       <div class="flex justify-between rounded-lg px-3 py-2.5 text-sm" :class="difference && Math.abs(difference) >= 1 ? 'bg-(--cc-red-bg)' : 'bg-(--cc-green-bg)'"><span>Diferencia con el sistema</span><strong :class="difference && Math.abs(difference) >= 1 ? 'cc-t-red' : 'cc-t-green'">{{ differenceText }}</strong></div>
       <div class="flex flex-col gap-2 border-t border-(--cc-line) pt-3">
@@ -43,7 +43,12 @@ const screenshot = ref<File | null>(null)
 const title = computed(() => (props.week ? `Cerrar semana ${props.week.index + 1} (${weekRange(props.week)})` : 'Cerrar semana'))
 const usdTotal = computed(() => (props.week?.usd_to_exchange || []).reduce((sum, row) => sum + row.usd, 0))
 /** Sin saldo escrito (o el campo vacío, que llega como NaN) no hay diferencia que mostrar. */
-const typed = computed(() => (typeof balance.value === 'number' && Number.isFinite(balance.value) ? balance.value : null))
+/** Lo que se va escribiendo: la diferencia se calcula en cada tecla, sin salir del campo. */
+const draft = ref<number | null | undefined>(undefined)
+const typed = computed(() => {
+  if (draft.value !== undefined) return draft.value
+  return typeof balance.value === 'number' && Number.isFinite(balance.value) ? balance.value : null
+})
 const difference = computed(() => (typed.value === null || !props.week || props.week.system_balance === null ? null : typed.value - props.week.system_balance))
 const differenceText = computed(() => {
   if (difference.value === null) return '—'
@@ -52,10 +57,19 @@ const differenceText = computed(() => {
   return `${difference.value > 0 ? '+' : ''}${signedRmb(difference.value)}`
 })
 
+watch(balance, () => { draft.value = undefined })
+
 watch(() => props.week, () => {
+  draft.value = undefined
   balance.value = null
   screenshot.value = null
 })
+
+function onTyping(event: Event) {
+  const raw = ((event.target as HTMLInputElement | null)?.value ?? '').replace(/[^0-9.-]/g, '')
+  const value = raw === '' || raw === '-' ? null : Number(raw)
+  draft.value = value === null || Number.isFinite(value) ? value : null
+}
 
 /** Lo que no se cambió en su semana viene arrastrado. */
 function carried(row: ChinaUsdToExchange) {
