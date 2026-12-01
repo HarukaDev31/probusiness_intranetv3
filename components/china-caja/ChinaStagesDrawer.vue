@@ -28,6 +28,10 @@
                   <span class="text-(--cc-ink)">La reserva se habilita cuando el contenedor llegue a <strong>60 CBM</strong>.</span>
                   <span class="block h-2 overflow-hidden rounded bg-(--cc-line2)"><span class="block h-full bg-[#f0b400]" :style="{ width: `${Math.min(100, container.cbm / CHINA_STAGE_CBM * 100)}%` }" /></span>
                   <span class="cc-sub">{{ container.cbm.toFixed(2) }} de 60 CBM · faltan {{ Math.max(0, CHINA_STAGE_CBM - container.cbm).toFixed(2) }}</span>
+                  <span class="flex flex-wrap items-center justify-between gap-2 border-t border-(--cc-line2) pt-2.5">
+                    <span class="cc-sub">¿Es un contenedor más chico (p. ej. 20 GP)? Puedes abrir la reserva ahora.</span>
+                    <button type="button" class="cc-btn cc-btn--sm" @click="openReservation">Abrir reserva</button>
+                  </span>
                 </div>
                 <div v-else class="cc-lock">🔒 {{ stage.lock_message }}.</div>
               </template>
@@ -237,6 +241,14 @@ function create(key: string) {
   if (!name) return
   form[key] = name
   saveText(key)
+}
+
+/** Para contenedores que no llegan a 60 CBM (20 GP): la reserva se abre a mano. */
+function openReservation() {
+  showConfirmation('¿Abrir la reserva sin llegar a 60 CBM?', 'Podrás registrar los datos de la reserva de este contenedor desde ya.', () => {
+    save({ reservation_open: true })
+    current.value = 1
+  })
 }
 
 function uploadDraft(event: Event) {

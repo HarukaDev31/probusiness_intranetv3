@@ -20,6 +20,7 @@
       <ChinaContainerPanel
         v-if="selected"
         :container="selected"
+        :options="options"
         @close="selectedId = null"
         @update="(values) => selected && update(selected.id, values)"
         @pay="selected && openPay([selected.id])"
@@ -48,7 +49,7 @@ definePageMeta({ middleware: 'auth' })
 
 const route = useRoute()
 const {
-  rows, loading, error, tab, tabs, isOpenTab, search, country, group, chip, chips, countryItems, groupItems, hasFilters, shown, footer, cards,
+  options, rows, loading, error, tab, tabs, isOpenTab, search, country, group, chip, chips, countryItems, groupItems, hasFilters, shown, footer, cards,
   selectedId, selected, payable, load, update, payFreight, cancelFreight, changeTab, clearFilters, open
 } = useChinaContainers()
 const payOpen = ref(false)

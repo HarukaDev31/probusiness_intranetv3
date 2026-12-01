@@ -51,15 +51,15 @@ export const CHINA_CONTAINER_CHIPS: Array<{ key: string; label: string; match: (
   { key: 'flete', label: 'flete por pagar', match: (row) => !row.freight.paid }
 ]
 
-export interface ChinaContainerField { key: keyof ChinaContainerData; label: string; type: 'text' | 'date' | 'amount'; placeholder?: string; wide?: boolean }
+export interface ChinaContainerField { key: keyof ChinaContainerData; label: string; type: 'text' | 'date' | 'amount' | 'select'; options?: 'container_types' | 'shippers' | 'lines'; placeholder?: string; wide?: boolean }
 
 /** Panel lateral de Estado de contenedores (cliente, servicio y país no se editan). */
 export const CHINA_CONTAINER_FIELDS: ChinaContainerField[] = [
   { key: 'bl_number', label: 'COD. BL', type: 'text', placeholder: 'Pendiente' },
   { key: 'bl_consignee', label: 'CONSIGNATARIO (CNE)', type: 'text', wide: true },
-  { key: 'shipper', label: 'COD. SHIPPER', type: 'text', placeholder: 'SHI-XUA' },
-  { key: 'shipping_line', label: 'NAVIERA', type: 'text' },
-  { key: 'container_type', label: 'T. CONTENEDOR', type: 'text', placeholder: '40 HQ' },
+  { key: 'shipper', label: 'COD. SHIPPER', type: 'select', options: 'shippers', placeholder: 'Seleccionar…' },
+  { key: 'shipping_line', label: 'NAVIERA', type: 'select', options: 'lines', placeholder: 'Seleccionar…' },
+  { key: 'container_type', label: 'T. CONTENEDOR', type: 'select', options: 'container_types', placeholder: 'Seleccionar…' },
   { key: 'free_days', label: 'FREE BOX', type: 'text', placeholder: '14 días libres' },
   { key: 'sailing_on', label: 'ZARPE', type: 'date' },
   { key: 'arrival_on', label: 'ARRIBO', type: 'date' },
