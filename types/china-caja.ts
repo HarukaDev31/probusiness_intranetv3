@@ -4,7 +4,7 @@ export interface ChinaContainerData {
   freight_usd: number | null; filling_on: string | null; sailing_on: string | null; arrival_on: string | null
   shipping_line: string | null; destination_port: string | null; free_days: string | null; container_type: string | null; shipper: string | null
   list_updated: boolean; bl_consignee: string | null; bl_description: string | null; bl_number: string | null
-  bl_draft_name: string | null; bl_official_name: string | null; telex: boolean
+  bl_draft_name: string | null; bl_official_name: string | null; telex: boolean; reservation_open?: boolean
 }
 
 /** Valores que se guardan de un contenedor. */
