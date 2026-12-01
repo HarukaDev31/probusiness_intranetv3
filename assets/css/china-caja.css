@@ -181,7 +181,7 @@ button.cc-input { padding-right: 34px; }
 .cc-tabs span { min-width: 22px; padding: 1px 8px; border-radius: 20px; background: var(--cc-empty); font-size: 12px; }
 .cc-tabs .on span { background: var(--cc-orange-bg); }
 .cc-cont { min-width: 1000px; border-radius: 12px; background: var(--cc-card); box-shadow: 0 4px 14px rgba(30, 42, 59, .06); overflow: hidden; }
-.cc-cont-row { display: grid; grid-template-columns: 100px minmax(200px, 1.5fr) minmax(190px, 1.3fr) minmax(190px, 1fr) minmax(110px, 0.8fr) minmax(180px, 1.1fr) 150px; column-gap: 16px; align-items: center; width: 100%; padding: 0 12px; border-bottom: 1px solid var(--cc-line); font-size: 14px; color: var(--cc-body); text-align: left; cursor: pointer; }
+.cc-cont-row { display: grid; grid-template-columns: 118px minmax(200px, 1fr) minmax(180px, 0.8fr) minmax(200px, 1.2fr) minmax(110px, 0.8fr) minmax(180px, 1fr) 178px; column-gap: 16px; align-items: center; width: 100%; padding: 0 12px; border-bottom: 1px solid var(--cc-line); font-size: 14px; color: var(--cc-body); text-align: left; cursor: pointer; }
 .cc-cont-row > * { padding: 12px 6px; min-width: 0; }
 .cc-cont-row > :nth-child(3) { padding-right: 18px; }
 .cc-cont-row:hover { background: var(--cc-orange-soft); }
@@ -189,7 +189,7 @@ button.cc-input { padding-right: 34px; }
 .cc-cont-head { font-size: 11px; letter-spacing: .06em; color: var(--cc-muted); cursor: default; }
 .cc-cont-head:hover { background: transparent; }
 .cc-stack { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
-.cc-mini { display: grid; place-items: center; width: 28px; height: 24px; border-radius: 6px; font-size: 10px; font-weight: 700; }
+.cc-mini { display: grid; place-items: center; width: 34px; height: 27px; border-radius: 7px; font-size: 11px; font-weight: 700; }
 .cc-panel { position: sticky; top: 16px; display: flex; flex: 1 1 340px; flex-direction: column; max-width: 420px; border-radius: 12px; background: var(--cc-card); box-shadow: 0 8px 24px rgba(30, 42, 59, .1); }
 .cc-panel-part { display: flex; flex-direction: column; gap: 12px; padding: 16px 20px; border-bottom: 1px solid var(--cc-line); }
 .cc-panel-part:last-child { gap: 10px; border-bottom: 0; }
