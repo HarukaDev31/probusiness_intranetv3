@@ -1,5 +1,5 @@
 <template>
-  <USlideover :open="!!container" side="right" title="Etapas del contenedor" :ui="{ content: 'w-full max-w-[620px] sm:max-w-[620px] divide-y-0' }" @update:open="(value: boolean) => !value && emit('close')">
+  <USlideover :open="!!container" side="right" title="Etapas del contenedor" :ui="{ content: 'w-full max-w-[620px] sm:max-w-[620px] divide-y-0' }" @update:open="(value: boolean) => !value && !modals.length && emit('close')">
     <template #content>
       <div v-if="container" class="cc cc-drawer">
         <div class="cc-drawer-head">
@@ -147,7 +147,8 @@ const newName = ref('')
 const viewer = ref(false)
 const uploadingDraft = ref(false)
 const copied = ref(false)
-const { showConfirmation } = useModal()
+// Un clic en un diálogo (confirmar, error) no debe cerrar el panel.
+const { showConfirmation, modals } = useModal()
 
 const creatable = (names: string[], label: string) => [...names, { label, value: NEW }]
 const reservation = computed<Field[]>(() => [
@@ -246,8 +247,11 @@ function create(key: string) {
 
 /** Para contenedores que no llegan a 60 CBM (20 GP): la reserva se abre a mano. */
 function openReservation() {
+  // El id se toma antes: al confirmar, el clic fuera del panel lo cierra y `container` queda en null.
+  const id = props.container?.id
+  if (!id) return
   showConfirmation('¿Abrir la reserva sin llegar a 60 CBM?', 'Podrás registrar los datos de la reserva de este contenedor desde ya.', () => {
-    save({ reservation_open: true })
+    emit('save', id, { reservation_open: true })
     current.value = 1
   })
 }
@@ -264,9 +268,11 @@ function uploadDraft(event: Event) {
 
 /** Quitar el BL draft borra también el N. BL que se leyó de él. */
 function removeDraft() {
+  const id = props.container?.id
+  if (!id) return
   showConfirmation('¿Eliminar el BL draft?', 'También se borra el N. BL registrado.', () => {
     form.bl_number = ''
-    save({ remove_bl_draft: true })
+    emit('save', id, { remove_bl_draft: true })
   })
 }
 
