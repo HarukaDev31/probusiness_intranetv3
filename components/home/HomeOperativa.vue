@@ -33,6 +33,7 @@
         v-else
         :key="card.key"
         class="home-op__card"
+        :class="{ 'home-op__card--breakdown': showBreakdown(card) }"
         :style="{ '--home-op-delay': `${index * 70}ms` }"
       >
         <div class="home-op__icon" aria-hidden="true">
@@ -281,16 +282,31 @@ function formatBreakdown(key: HomeStatsCardKey, value: number) {
   color: #fff;
 }
 
+.home-op__card--breakdown {
+  overflow: visible;
+}
+
+.home-op__card--breakdown:hover {
+  z-index: 15;
+}
+
+/* Desglose por país: crece hacia abajo y con scroll si hay muchos países (antes se cortaba en el alto de la tarjeta). */
 .home-op__breakdown {
   position: absolute;
-  inset: 0;
+  top: 0;
+  left: 0;
+  right: 0;
+  min-height: 100%;
+  max-height: 300px;
+  overflow-y: auto;
+  box-shadow: 0 16px 34px rgba(23, 35, 58, 0.18);
   border-radius: 12px;
   background: #fff;
   padding: 18px 20px;
   display: flex;
   flex-direction: column;
   gap: 8px;
-  z-index: 6;
+  z-index: 20;
   opacity: 0;
   visibility: hidden;
   transform: translateY(10px);
