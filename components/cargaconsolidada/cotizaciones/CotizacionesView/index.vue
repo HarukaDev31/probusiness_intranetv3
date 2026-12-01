@@ -72,9 +72,27 @@
                         :loading="loading || loadingHeaders"
                         @filter-nc="filterByNc"
                     />
+                    <!-- CFG-26-0062: Lista de Embarque codificada (Ventas e Importaciones, solo en «Por embarcar»). -->
+                    <div v-if="currentRole !== ROLES.CONTENEDOR_ALMACEN && muestraCodificacionEmbarque" class="flex flex-col gap-1" data-testid="embarque-codificacion">
+                        <h1 class="m-0 text-2xl md:text-3xl font-semibold leading-tight text-[#17233a] dark:text-white">Consolidado #{{ carga }}</h1>
+                        <div class="flex flex-wrap items-center gap-x-2 gap-y-1 text-gray-600 dark:text-gray-300">
+                            <span class="inline-flex items-center gap-1.5 text-base md:text-lg font-medium text-[#17233a] dark:text-gray-100">
+                                <UIcon name="i-heroicons-clipboard-document-list" class="h-5 w-5 text-[#f26522]" />Lista de Embarque
+                            </span>
+                            <span class="text-gray-300 dark:text-gray-600">|</span>
+                            <span class="inline-flex flex-wrap items-center gap-x-2 font-mono text-xs">
+                                <UIcon name="i-heroicons-document-text" class="h-3.5 w-3.5" />
+                                <span class="font-semibold text-gray-800 dark:text-gray-100">PB-SGC-COM-PRO-02-F05</span>
+                                <span class="text-gray-300 dark:text-gray-600">|</span>
+                                <span>Versión: 01</span>
+                                <span class="text-gray-300 dark:text-gray-600">|</span>
+                                <span>28/10/2026</span>
+                            </span>
+                        </div>
+                    </div>
                     <SectionHeader
-                        v-else
-                        :title="`Contenedor #${carga}`"
+                        v-if="currentRole !== ROLES.CONTENEDOR_ALMACEN"
+                        :title="muestraCodificacionEmbarque ? '' : `Contenedor #${carga}`"
                         :headers="headersCotizaciones" :rows="kpiRows"
                         :loading="loading || loadingHeaders"
                     />
@@ -522,6 +540,9 @@ const tiposReporteMarketing = computed<Array<'preliminar' | 'final'>>(() => (
     String(basePath.value || '').includes('/completados') ? ['preliminar', 'final'] : ['preliminar']
 ))
 const tabs = ref([])
+/** CFG-26-0062: perfiles de Ventas e Importaciones ven la Lista de Embarque codificada en «Por embarcar». */
+const muestraCodificacionEmbarque = computed(() => [ROLES.COTIZADOR, ROLES.COORDINACION, ROLES.JEFE_IMPORTACIONES, ROLES.COORDINADOR_GENERAL].includes(currentRole.value as any)
+    || roleEsComoJefeImportacion(currentRole.value))
 import SimpleUploadFileModal from '~/components/commons/SimpleUploadFile.vue'
 import StatusOptionsModal from '~/components/cargaconsolidada/cotizaciones/StatusOptionsModal/index.vue'
 const loadTabs = () => {
