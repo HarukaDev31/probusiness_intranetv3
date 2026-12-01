@@ -1,7 +1,7 @@
 <template>
     <div class="p-6 flex flex-col gap-5">
         <!-- CFG-26-0063: cabecera codificada (PB-SGC-COM-PRO-03-F02), WhatsApp a la derecha, pestañas y filtros en barra. -->
-        <div class="flex flex-wrap items-center justify-between gap-3">
+        <div class="flex flex-wrap items-center gap-3">
             <div class="inline-flex flex-wrap items-center gap-x-2 gap-y-1 font-mono text-xs text-gray-600 dark:text-gray-300" data-testid="curso-codigo-documento">
                 <UIcon name="i-heroicons-document-text" class="h-3.5 w-3.5" />
                 <span class="font-semibold text-gray-800 dark:text-gray-100">PB-SGC-COM-PRO-03-F02</span>
@@ -10,12 +10,15 @@
                 <span class="text-gray-300 dark:text-gray-600">|</span>
                 <span>28/10/2026</span>
             </div>
-            <WhatsappNumbersStatus
-                :instances="[{ instanceName: 'COURSE', key: 'CURSO' }]"
-                :auto-refresh="true"
-                :refresh-interval="30000"
-                :compact="true"
-            />
+            <div class="ml-auto w-auto shrink-0">
+                <WhatsappNumbersStatus
+                    :instances="[{ instanceName: 'COURSE', key: 'CURSO' }]"
+                    :auto-refresh="true"
+                    :refresh-interval="30000"
+                    :compact="true"
+                    :full-width="true"
+                />
+            </div>
         </div>
 
         <div class="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
@@ -132,10 +135,21 @@ const { currentRole } = useUserRole()
 const isJefeMarketing = computed(() => currentRole.value === ROLES.JEFE_MARKETING)
 
 /** CFG-26-0063: filtros en barra como la maqueta (Fecha de … a …, Campaña, Pago, T. curso, Usuario). */
+const ETIQUETA_FILTRO: Record<string, string> = { campanas: 'Campaña', estados_pago: 'Pago', tipos_curso: 'T. curso', tipo_curso: 'T. curso', estado_usuario: 'Usuario' }
 const ORDEN_FILTROS = ['fechaInicio', 'fecha_inicio', 'fechaFin', 'fecha_fin', 'campanas', 'estados_pago', 'tipos_curso', 'tipo_curso', 'estado_usuario']
 const filterConfigBarra = computed(() => [...filterConfig.value]
     .sort((a, b) => (ORDEN_FILTROS.indexOf(a.key) + 1 || 99) - (ORDEN_FILTROS.indexOf(b.key) + 1 || 99))
-    .map((filtro) => (['fechaInicio', 'fecha_inicio'].includes(filtro.key) ? { ...filtro, separatorAfter: 'a' } : filtro)))
+    .map((filtro) => ({
+        ...filtro,
+        // La barra usa selects que no aceptan opciones con valor vacío: «Todos» va como 'todos' (handleFilterChange lo limpia).
+        options: filtro.options?.map((option) => ({
+            ...option,
+            value: option.value === '' ? 'todos' : option.value,
+            // Como la maqueta: «Campaña Todas», «Pago Todos», «T. curso Todos», «Usuario Todos».
+            label: option.label === 'Todos' && ETIQUETA_FILTRO[filtro.key] ? `${ETIQUETA_FILTRO[filtro.key]} ${filtro.key === 'campanas' ? 'Todas' : 'Todos'}` : option.label
+        })),
+        ...(['fechaInicio', 'fecha_inicio'].includes(filtro.key) ? { separatorAfter: 'a' } : {})
+    })))
 
 /** Buscador de la cabecera (con una pequeña espera para no consultar en cada tecla). */
 const searchInput = ref('')
