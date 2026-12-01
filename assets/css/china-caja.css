@@ -181,7 +181,7 @@ button.cc-input { padding-right: 34px; }
 .cc-tabs span { min-width: 22px; padding: 1px 8px; border-radius: 20px; background: var(--cc-empty); font-size: 12px; }
 .cc-tabs .on span { background: var(--cc-orange-bg); }
 .cc-cont { min-width: 1000px; border-radius: 12px; background: var(--cc-card); box-shadow: 0 4px 14px rgba(30, 42, 59, .06); overflow: hidden; }
-.cc-cont-row { display: grid; grid-template-columns: 92px minmax(210px, 1.3fr) minmax(200px, 1.1fr) minmax(210px, 1.2fr) 110px minmax(170px, 0.9fr) 140px; align-items: center; width: 100%; padding: 0 12px; border-bottom: 1px solid var(--cc-line); font-size: 14px; color: var(--cc-body); text-align: left; cursor: pointer; }
+.cc-cont-row { display: grid; grid-template-columns: 100px minmax(200px, 1.5fr) minmax(190px, 1.3fr) minmax(190px, 1fr) minmax(110px, 0.8fr) minmax(180px, 1.1fr) 150px; column-gap: 16px; align-items: center; width: 100%; padding: 0 12px; border-bottom: 1px solid var(--cc-line); font-size: 14px; color: var(--cc-body); text-align: left; cursor: pointer; }
 .cc-cont-row > * { padding: 12px 6px; min-width: 0; }
 .cc-cont-row > :nth-child(3) { padding-right: 18px; }
 .cc-cont-row:hover { background: var(--cc-orange-soft); }
