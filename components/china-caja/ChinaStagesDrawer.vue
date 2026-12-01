@@ -181,7 +181,8 @@ watch(() => props.container, (container) => {
   TEXT_KEYS.forEach((key) => { form[key] = String(container.data[key] ?? '') })
   freight.value = container.data.freight_usd
   // Importador: prellenado con la razón social del socio la primera vez; sigue editable.
-  if (!container.data.bl_consignee && container.client) {
+  // Solo cuando la etapa 2 ya está activa (si no, el backend lo rechaza y salía un error al abrir el panel).
+  if (!container.data.bl_consignee && container.client && !container.progress.stages[1]?.locked) {
     form.bl_consignee = container.client
     save({ bl_consignee: container.client })
   }
