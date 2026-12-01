@@ -1,58 +1,65 @@
 <template>
-    <div class="p-6">
-        
-        <PageHeader title="Curso" icon="" :hide-back-button="true" />
-        <WhatsappNumbersStatus 
-                    :instances="[{ instanceName: 'COURSE','key':'CURSO' }]"
-                    :auto-refresh="true"
-                    :refresh-interval="30000"
-                    :compact="true"
+    <div class="p-6 flex flex-col gap-5">
+        <!-- CFG-26-0063: cabecera codificada (PB-SGC-COM-PRO-03-F02), WhatsApp a la derecha, pestañas y filtros en barra. -->
+        <div class="flex flex-wrap items-center justify-between gap-3">
+            <div class="inline-flex flex-wrap items-center gap-x-2 gap-y-1 font-mono text-xs text-gray-600 dark:text-gray-300" data-testid="curso-codigo-documento">
+                <UIcon name="i-heroicons-document-text" class="h-3.5 w-3.5" />
+                <span class="font-semibold text-gray-800 dark:text-gray-100">PB-SGC-COM-PRO-03-F02</span>
+                <span class="text-gray-300 dark:text-gray-600">|</span>
+                <span>Versión: 01</span>
+                <span class="text-gray-300 dark:text-gray-600">|</span>
+                <span>28/10/2026</span>
+            </div>
+            <WhatsappNumbersStatus
+                :instances="[{ instanceName: 'COURSE', key: 'CURSO' }]"
+                :auto-refresh="true"
+                :refresh-interval="30000"
+                :compact="true"
+            />
+        </div>
+
+        <div class="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+            <div class="flex flex-col gap-1">
+                <h1 class="m-0 flex items-center gap-3 text-3xl font-semibold text-[#17233a] dark:text-white">
+                    <UIcon name="i-heroicons-academic-cap" class="h-8 w-8 text-primary" />Curso
+                </h1>
+                <p class="m-0 text-sm text-muted">Control de inscritos, pagos y accesos</p>
+            </div>
+            <div class="flex flex-wrap items-center gap-3">
+                <UInput
+                    v-if="activeTab === 'alumnos'"
+                    :model-value="searchInput"
+                    icon="i-heroicons-magnifying-glass"
+                    placeholder="Buscar por nombre, DNI, celular o correo"
+                    class="w-full sm:w-80"
+                    :ui="{ base: 'h-11 rounded-xl' }"
+                    @update:model-value="onSearchInput"
                 />
+                <UButton v-if="activeTab === 'alumnos' && !isJefeMarketing" icon="i-heroicons-arrow-up-tray" label="Exportar" color="neutral" variant="outline" class="h-11 rounded-xl px-4" :ui="{ leadingIcon: 'text-primary' }" @click="handleExport" />
+                <UButton icon="i-heroicons-globe-alt" label="Planes landing web" color="neutral" variant="outline" class="h-11 rounded-xl px-4" @click="() => { navigateTo('/curso/planes-web') }" />
+                <UButton icon="i-heroicons-eye" label="Ver campañas" class="h-11 rounded-xl px-4" @click="() => { navigateTo('/curso/campanas') }" />
+            </div>
+        </div>
+
+        <UTabs v-model="activeTab" :items="tabs" :content="false" variant="link" :ui="DATA_TABLE_V3_TABS_UI" />
+
         <DataTable title="" icon="" :data="cursosData" :columns="getAlumnosColumns()" :loading="loading" :current-page="currentPage"
             v-if="activeTab === 'alumnos'" :total-pages="totalPages" :total-records="totalRecords"
-            :items-per-page="itemsPerPage" :search-query-value="searchQuery" :show-primary-search="true"
-            :primary-search-label="'Buscar por'" :primary-search-placeholder="'Buscar por nombre, DNI, celular o correo'" :show-filters="true"
-            :filter-config="filterConfig" :filters-value="filters" :show-export="!isJefeMarketing"
+            :items-per-page="itemsPerPage" :search-query-value="searchQuery" :show-primary-search="false"
+            :show-filters="true" filters-layout="inline" :fill-viewport="false"
+            :filter-config="filterConfigBarra" :filters-value="filters" :show-export="false"
             empty-state-message="No se encontraron clientes que coincidan con los criterios de búsqueda."
-            @update:primarySearch="handleSearch" @page-change="handlePageChange"
-            @items-per-page-change="handleItemsPerPageChange" @export="handleExport" @filter-change="handleFilterChange"
-            :show-body-top="true">
-            <template #actions>
-                <!-- Estado de WhatsApp compacto -->
-               
-                <UButton icon="i-heroicons-globe-alt" label="Planes landing web" color="neutral" variant="outline" @click="navigateTo('/curso/planes-web')" class="py-3" />
-                <UButton icon="i-heroicons-eye" label="Ver Campañas" @click="navigateTo('curso/campanas')" class="py-3" />
-            </template>
-            <template #body-top>
-                <UTabs v-model="activeTab" :items="tabs" variant="pill" class="mb-1 w-80 h-15" />
-                <!-- Importe total removed per request -->
-            </template>
-        </DataTable>
+            @page-change="handlePageChange"
+            @items-per-page-change="handleItemsPerPageChange" @filter-change="handleFilterChange" />
         <DataTable title="" icon="" :data="pagosData" :columns="columnsPagos" :loading="loadingPagos"
             :current-page="currentPagePagos" v-else-if="activeTab === 'pagos'" :total-pages="totalPagesPagos"
             :total-records="totalRecordsPagos" :items-per-page="itemsPerPagePagos"
-            :search-query-value="searchQueryPagos" :show-primary-search="true" :primary-search-label="'Buscar por'"
-            :primary-search-placeholder="'Buscar...'" :show-filters="false" :filter-config="filterConfigPagos"
-            :filters-value="filtersPagos" :show-export="false"
+            :search-query-value="searchQueryPagos" :show-primary-search="true"
+            :primary-search-placeholder="'Buscar...'" :show-filters="false" filters-layout="inline" :fill-viewport="false"
+            :filter-config="filterConfigPagos" :filters-value="filtersPagos" :show-export="false"
             empty-state-message="No se encontraron clientes que coincidan con los criterios de búsqueda."
             @update:primarySearch="handleSearchPagos" @page-change="handlePageChangePagos"
-            @items-per-page-change="handleItemsPerPageChangePagos" @filter-change="handleFilterChangePagos"
-            :show-body-top="true">
-            <template #actions>
-                <!-- Estado de WhatsApp compacto -->
-                <UButton icon="i-heroicons-globe-alt" label="Planes landing web" color="neutral" variant="outline" @click="navigateTo('/curso/planes-web')" class="py-3" />
-                <WhatsappNumbersStatus 
-                    :instances="[{ instanceName: 'COURSE' }]"
-                    :auto-refresh="true"
-                    :refresh-interval="30000"
-                    :compact="true"
-                />
-            </template>
-            <template #body-top>
-                <UTabs v-model="activeTab" :items="tabs" variant="pill" class="mb-1 w-80 h-15" />
-                <!-- Importe total removed per request -->
-            </template>
-        </DataTable>
+            @items-per-page-change="handleItemsPerPageChangePagos" @filter-change="handleFilterChangePagos" />
     </div>
 
 </template>
@@ -72,6 +79,7 @@ const PagoGrid = createLazyView(() => import('~/components/PagoGrid.vue'))
 import { useModal } from '~/composables/commons/useModal'
 import { useSpinner } from '~/composables/commons/useSpinner'
 import { ROLES, ID_JEFEVENTAS } from '~/constants/roles'
+import { DATA_TABLE_V3_TABS_UI } from '~/constants/data-table-v3'
 import { useUserRole } from '~/composables/auth/useUserRole'
 const { withSpinner } = useSpinner()
 const { showConfirmation, showSuccess, showError } = useModal()
@@ -122,6 +130,21 @@ const {
 const activeTab = ref('')
 const { currentRole } = useUserRole()
 const isJefeMarketing = computed(() => currentRole.value === ROLES.JEFE_MARKETING)
+
+/** CFG-26-0063: filtros en barra como la maqueta (Fecha de … a …, Campaña, Pago, T. curso, Usuario). */
+const ORDEN_FILTROS = ['fechaInicio', 'fecha_inicio', 'fechaFin', 'fecha_fin', 'campanas', 'estados_pago', 'tipos_curso', 'tipo_curso', 'estado_usuario']
+const filterConfigBarra = computed(() => [...filterConfig.value]
+    .sort((a, b) => (ORDEN_FILTROS.indexOf(a.key) + 1 || 99) - (ORDEN_FILTROS.indexOf(b.key) + 1 || 99))
+    .map((filtro) => (['fechaInicio', 'fecha_inicio'].includes(filtro.key) ? { ...filtro, separatorAfter: 'a' } : filtro)))
+
+/** Buscador de la cabecera (con una pequeña espera para no consultar en cada tecla). */
+const searchInput = ref('')
+let searchTimer: ReturnType<typeof setTimeout> | null = null
+function onSearchInput(value: string) {
+    searchInput.value = value
+    if (searchTimer) clearTimeout(searchTimer)
+    searchTimer = setTimeout(() => { handleSearch(value) }, 400)
+}
 
 const tabs = [
     { label: 'Alumnos', value: 'alumnos' },
