@@ -3,7 +3,7 @@ import { useChinaAction } from '~/composables/china-caja/useChinaAction'
 import { useModal } from '~/composables/commons/useModal'
 import { CHINA_CONTAINER_CHIPS, CHINA_CONTAINER_GROUP, CHINA_CONTAINER_TAB, CHINA_FILTER_ALL } from '~/constants/chinaCaja'
 import { ChinaCajaService } from '~/services/chinaCajaService'
-import type { ChinaContainer, ChinaContainerGroup, ChinaContainerValues } from '~/types/china-caja'
+import type { ChinaContainer, ChinaContainerGroup, ChinaContainerOptions, ChinaContainerValues } from '~/types/china-caja'
 import { usd } from '~/utils/yuanFormat'
 
 const GROUP_ORDER = Object.keys(CHINA_CONTAINER_GROUP) as ChinaContainerGroup[]
@@ -52,6 +52,8 @@ export function useChinaContainers() {
     ]
   })
   const countries = ref<string[]>([])
+  /** Tipos de contenedor, shippers y navieras (los mismos de Etapas). */
+  const options = ref<ChinaContainerOptions>({ lines: [], shippers: [], container_types: [] })
   /** Todos los países con socio (Perú, Bolivia, Ecuador, Chile…), aunque hoy no tengan contenedor en la lista. */
   const countryItems = computed(() => [{ value: CHINA_FILTER_ALL, label: 'Todos' }, ...[...new Set([...countries.value, ...rows.value.map((row) => row.country)])].filter(Boolean).sort().map((value) => ({ value, label: value }))])
   const groupItems = [{ value: CHINA_FILTER_ALL, label: 'Todos' }, ...GROUP_ORDER.filter((key) => key !== 'completed').map((value) => ({ value, label: CHINA_CONTAINER_GROUP[value].label }))]
@@ -65,6 +67,7 @@ export function useChinaContainers() {
       const response = await ChinaCajaService.containers()
       rows.value = response.data
       countries.value = response.options?.countries || []
+      if (response.options) options.value = response.options
       error.value = ''
     } catch (e: unknown) {
       error.value = e instanceof Error ? e.message : 'No se pudo cargar la lista.'
@@ -132,7 +135,7 @@ export function useChinaContainers() {
   }
 
   return {
-    rows, loading, error, tab, tabs, isOpenTab, search, country, group, chip, chips, countryItems, groupItems, hasFilters, shown, footer, cards,
+    options, rows, loading, error, tab, tabs, isOpenTab, search, country, group, chip, chips, countryItems, groupItems, hasFilters, shown, footer, cards,
     selectedId, selected, payable, load, update, payFreight, cancelFreight, changeTab, clearFilters, open
   }
 }

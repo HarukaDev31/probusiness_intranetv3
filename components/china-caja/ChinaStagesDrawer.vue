@@ -1,5 +1,5 @@
 <template>
-  <USlideover :open="!!container" side="right" title="Etapas del contenedor" :ui="{ content: 'w-full max-w-[620px] sm:max-w-[620px] divide-y-0' }" @update:open="(value: boolean) => !value && emit('close')">
+  <USlideover :open="!!container" side="right" title="Etapas del contenedor" :ui="{ content: 'w-full max-w-[620px] sm:max-w-[620px] divide-y-0' }" @update:open="(value: boolean) => !value && !modals.length && emit('close')">
     <template #content>
       <div v-if="container" class="cc cc-drawer">
         <div class="cc-drawer-head">
@@ -28,6 +28,10 @@
                   <span class="text-(--cc-ink)">La reserva se habilita cuando el contenedor llegue a <strong>60 CBM</strong>.</span>
                   <span class="block h-2 overflow-hidden rounded bg-(--cc-line2)"><span class="block h-full bg-[#f0b400]" :style="{ width: `${Math.min(100, container.cbm / CHINA_STAGE_CBM * 100)}%` }" /></span>
                   <span class="cc-sub">{{ container.cbm.toFixed(2) }} de 60 CBM · faltan {{ Math.max(0, CHINA_STAGE_CBM - container.cbm).toFixed(2) }}</span>
+                  <span class="flex flex-wrap items-center justify-between gap-2 border-t border-(--cc-line2) pt-2.5">
+                    <span class="cc-sub">¿Es un contenedor más chico (p. ej. 20 GP)? Puedes abrir la reserva ahora.</span>
+                    <button type="button" class="cc-btn cc-btn--sm" @click="openReservation">Abrir reserva</button>
+                  </span>
                 </div>
                 <div v-else class="cc-lock">🔒 {{ stage.lock_message }}.</div>
               </template>
@@ -143,7 +147,8 @@ const newName = ref('')
 const viewer = ref(false)
 const uploadingDraft = ref(false)
 const copied = ref(false)
-const { showConfirmation } = useModal()
+// Un clic en un diálogo (confirmar, error) no debe cerrar el panel.
+const { showConfirmation, modals } = useModal()
 
 const creatable = (names: string[], label: string) => [...names, { label, value: NEW }]
 const reservation = computed<Field[]>(() => [
@@ -177,7 +182,8 @@ watch(() => props.container, (container) => {
   TEXT_KEYS.forEach((key) => { form[key] = String(container.data[key] ?? '') })
   freight.value = container.data.freight_usd
   // Importador: prellenado con la razón social del socio la primera vez; sigue editable.
-  if (!container.data.bl_consignee && container.client) {
+  // Solo cuando la etapa 2 ya está activa (si no, el backend lo rechaza y salía un error al abrir el panel).
+  if (!container.data.bl_consignee && container.client && !container.progress.stages[1]?.locked) {
     form.bl_consignee = container.client
     save({ bl_consignee: container.client })
   }
@@ -239,6 +245,17 @@ function create(key: string) {
   saveText(key)
 }
 
+/** Para contenedores que no llegan a 60 CBM (20 GP): la reserva se abre a mano. */
+function openReservation() {
+  // El id se toma antes: al confirmar, el clic fuera del panel lo cierra y `container` queda en null.
+  const id = props.container?.id
+  if (!id) return
+  showConfirmation('¿Abrir la reserva sin llegar a 60 CBM?', 'Podrás registrar los datos de la reserva de este contenedor desde ya.', () => {
+    emit('save', id, { reservation_open: true })
+    current.value = 1
+  })
+}
+
 function uploadDraft(event: Event) {
   const input = event.target as HTMLInputElement
   const file = input.files?.[0]
@@ -251,9 +268,11 @@ function uploadDraft(event: Event) {
 
 /** Quitar el BL draft borra también el N. BL que se leyó de él. */
 function removeDraft() {
+  const id = props.container?.id
+  if (!id) return
   showConfirmation('¿Eliminar el BL draft?', 'También se borra el N. BL registrado.', () => {
     form.bl_number = ''
-    save({ remove_bl_draft: true })
+    emit('save', id, { remove_bl_draft: true })
   })
 }
 

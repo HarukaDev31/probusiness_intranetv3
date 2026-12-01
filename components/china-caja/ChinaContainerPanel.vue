@@ -16,7 +16,12 @@
       <div class="flex flex-wrap items-baseline justify-between gap-x-2"><span class="cc-caps">DATOS DEL CONTENEDOR</span><span class="text-[11px] text-(--cc-faint)">Se guarda en Carga consolidada</span></div>
       <div class="grid grid-cols-[repeat(2,minmax(0,1fr))] gap-x-3 gap-y-2.5">
         <label v-for="field in CHINA_CONTAINER_FIELDS" :key="field.key" class="cc-field cc-field--mini" :class="field.wide ? 'col-span-2' : ''">{{ field.label }}
-          <UInputNumber v-if="field.type === 'amount'" v-model="freight" :min="0" :step="0.01" variant="none" :placeholder="field.placeholder" :ui="{ ...AMOUNT_UI, base: 'cc-input cc-input--mini' }" :disabled="container.freight.paid" />
+          <div v-if="creating === field.key" class="flex gap-1.5">
+            <UInput v-model="newName" variant="none" autofocus :maxlength="field.options === 'shippers' ? 10 : 100" :placeholder="field.options === 'shippers' ? 'Código corto · ej. SHI-XUA' : 'Nombre de la naviera'" class="min-w-0 flex-1" :ui="{ base: 'cc-input cc-input--mini' }" @keydown.enter.prevent="create(field.key)" />
+            <button type="button" class="cc-btn cc-btn--xs" @click="create(field.key)">Crear</button>
+          </div>
+          <USelect v-else-if="field.type === 'select'" :model-value="form[field.key] || undefined" :items="selectItems(field)" variant="none" :placeholder="field.placeholder" :ui="{ base: 'cc-input cc-input--mini' }" @update:model-value="(value: string) => choose(field.key, value)" />
+          <UInputNumber v-else-if="field.type === 'amount'" v-model="freight" :min="0" :step="0.01" variant="none" :placeholder="field.placeholder" :ui="{ ...AMOUNT_UI, base: 'cc-input cc-input--mini' }" :disabled="container.freight.paid" />
           <UInput v-else v-model="form[field.key]" :type="field.type" variant="none" :placeholder="field.placeholder" :ui="{ base: 'cc-input cc-input--mini' }" />
         </label>
       </div>
@@ -66,19 +71,23 @@ import { computed, reactive, ref, watch } from 'vue'
 import VoucherViewerModal from '~/components/pago-proveedor/VoucherViewerModal.vue'
 import { useModal } from '~/composables/commons/useModal'
 import { AMOUNT_UI, CHINA_COLLECTION, CHINA_CONTAINER_FIELDS, CHINA_FILE_ACCEPT } from '~/constants/chinaCaja'
-import type { ChinaContainer, ChinaContainerValues } from '~/types/china-caja'
+import type { ChinaContainer, ChinaContainerOptions, ChinaContainerValues } from '~/types/china-caja'
+import type { ChinaContainerField } from '~/constants/chinaCaja'
 import { dmy } from '~/utils/chinaCaja'
 import { usd } from '~/utils/yuanFormat'
 
 const TEXT_FIELDS = CHINA_CONTAINER_FIELDS.filter((field) => field.type !== 'amount')
 
-const props = defineProps<{ container: ChinaContainer }>()
+const props = defineProps<{ container: ChinaContainer; options: ChinaContainerOptions }>()
 const emit = defineEmits<{ close: []; update: [values: ChinaContainerValues]; pay: []; 'confirm-manual': []; voucher: [] }>()
 const { showConfirmation } = useModal()
 
 const form = reactive<Record<string, string>>({})
 const freight = ref<number | null>(null)
 const viewer = ref(false)
+const NEW = '__new'
+const creating = ref('')
+const newName = ref('')
 /** Telex y BL oficial se ven al instante; si el guardado falla vuelven a lo que diga el sistema. */
 const telex = ref(false)
 const uploading = ref(false)
@@ -97,7 +106,33 @@ const facts = computed(() => {
   ].map(([label, value]) => ({ label: label as string, value: value || '—' }))
 })
 
+/** Opciones de la maqueta: tipos fijos; shipper y naviera se eligen o se crean (como en Etapas). */
+function selectItems(field: ChinaContainerField) {
+  const list = field.options ? [...(props.options[field.options] || [])] : []
+  const current = form[field.key]
+  if (current && !list.includes(current)) list.unshift(current)
+  if (field.options === 'shippers') return [...list, { label: '+ Crear shipping', value: NEW }]
+  if (field.options === 'lines') return [...list, { label: '+ Crear naviera', value: NEW }]
+  return list
+}
+
+function choose(key: string, value: string) {
+  if (value === NEW) {
+    creating.value = key
+    newName.value = ''
+    return
+  }
+  form[key] = value
+}
+
+function create(key: string) {
+  const name = newName.value.trim().toUpperCase()
+  creating.value = ''
+  if (name) form[key] = name
+}
+
 function fill() {
+  creating.value = ''
   TEXT_FIELDS.forEach(({ key }) => { form[key] = original(key) })
   freight.value = props.container.data.freight_usd
 }
