@@ -46,14 +46,41 @@
 
         <UTabs v-model="activeTab" :items="tabs" :content="false" variant="link" :ui="DATA_TABLE_V3_TABS_UI" />
 
+        <!-- CFG-26-0063: barra de filtros como el prototipo (Filtros N · Fecha · casillas · Limpiar · resultados). -->
+        <div v-if="activeTab === 'alumnos'" class="flex flex-wrap items-center gap-3 rounded-2xl bg-default p-4 shadow-[0_6px_20px_rgba(30,42,59,.06)]" data-testid="curso-barra-filtros">
+            <span class="inline-flex h-11 items-center gap-2 rounded-xl bg-primary/10 px-3.5 text-sm font-semibold text-primary">
+                <UIcon name="i-heroicons-funnel" class="h-4 w-4" />Filtros
+                <span v-if="filtrosActivos" class="grid h-5 min-w-5 place-items-center rounded-full bg-primary px-1.5 text-xs text-white">{{ filtrosActivos }}</span>
+            </span>
+            <span class="text-sm text-gray-600 dark:text-gray-300">Fecha</span>
+            <UInput type="date" :model-value="valorFiltro('fechaInicio')" aria-label="Fecha desde" class="w-40"
+                :ui="{ base: ['h-11 rounded-xl', valorFiltro('fechaInicio') ? 'ring-primary text-primary font-semibold bg-primary/5' : ''] }"
+                @update:model-value="(value) => handleFilterChange('fechaInicio', value)" />
+            <span class="text-sm text-gray-500">a</span>
+            <UInput type="date" :model-value="valorFiltro('fechaFin')" aria-label="Fecha hasta" class="w-40"
+                :ui="{ base: ['h-11 rounded-xl', valorFiltro('fechaFin') ? 'ring-primary text-primary font-semibold bg-primary/5' : ''] }"
+                @update:model-value="(value) => handleFilterChange('fechaFin', value)" />
+            <CursoFiltroMulti
+                v-for="filtro in filtrosMulti"
+                :key="filtro.key"
+                :label="filtro.label"
+                :all-label="filtro.allLabel"
+                :options="filtro.options"
+                :selected="seleccionados(filtro.key)"
+                @change="(values) => handleFilterChange(filtro.key, values.join(','))"
+            />
+            <span class="ml-auto flex items-center gap-4 border-default pl-4 text-sm text-muted lg:border-l">
+                <UButton v-if="filtrosActivos" icon="i-heroicons-x-mark" label="Limpiar" color="primary" variant="link" class="px-0" @click="limpiarFiltros" />
+                <span><strong class="text-gray-900 dark:text-white">{{ totalRecords }}</strong> {{ totalRecords === 1 ? 'resultado' : 'resultados' }}</span>
+            </span>
+        </div>
         <DataTable title="" icon="" :data="cursosData" :columns="getAlumnosColumns()" :loading="loading" :current-page="currentPage"
             v-if="activeTab === 'alumnos'" :total-pages="totalPages" :total-records="totalRecords"
             :items-per-page="itemsPerPage" :search-query-value="searchQuery" :show-primary-search="false"
-            :show-filters="true" filters-layout="inline" :fill-viewport="false"
-            :filter-config="filterConfigBarra" :filters-value="filters" :show-export="false"
-            empty-state-message="No se encontraron clientes que coincidan con los criterios de búsqueda."
+            :show-filters="false" filters-layout="inline" :fill-viewport="false" :show-export="false"
+            :empty-state-message="filtrosActivos ? 'Ningún alumno coincide con estos filtros. Cambia o quita un filtro para ver más resultados.' : 'No se encontraron alumnos.'"
             @page-change="handlePageChange"
-            @items-per-page-change="handleItemsPerPageChange" @filter-change="handleFilterChange" />
+            @items-per-page-change="handleItemsPerPageChange" />
         <DataTable title="" icon="" :data="pagosData" :columns="columnsPagos" :loading="loadingPagos"
             :current-page="currentPagePagos" v-else-if="activeTab === 'pagos'" :total-pages="totalPagesPagos"
             :total-records="totalRecordsPagos" :items-per-page="itemsPerPagePagos"
@@ -83,6 +110,7 @@ import { useModal } from '~/composables/commons/useModal'
 import { useSpinner } from '~/composables/commons/useSpinner'
 import { ROLES, ID_JEFEVENTAS } from '~/constants/roles'
 import { DATA_TABLE_V3_TABS_UI } from '~/constants/data-table-v3'
+import CursoFiltroMulti from '~/components/curso/CursoFiltroMulti.vue'
 import { useUserRole } from '~/composables/auth/useUserRole'
 const { withSpinner } = useSpinner()
 const { showConfirmation, showSuccess, showError } = useModal()
@@ -134,22 +162,43 @@ const activeTab = ref('')
 const { currentRole } = useUserRole()
 const isJefeMarketing = computed(() => currentRole.value === ROLES.JEFE_MARKETING)
 
-/** CFG-26-0063: filtros en barra como la maqueta (Fecha de … a …, Campaña, Pago, T. curso, Usuario). */
-const ETIQUETA_FILTRO: Record<string, string> = { campanas: 'Campaña', estados_pago: 'Pago', tipos_curso: 'T. curso', tipo_curso: 'T. curso', estado_usuario: 'Usuario' }
-const ORDEN_FILTROS = ['fechaInicio', 'fecha_inicio', 'fechaFin', 'fecha_fin', 'campanas', 'estados_pago', 'tipos_curso', 'tipo_curso', 'estado_usuario']
-const filterConfigBarra = computed(() => [...filterConfig.value]
-    .sort((a, b) => (ORDEN_FILTROS.indexOf(a.key) + 1 || 99) - (ORDEN_FILTROS.indexOf(b.key) + 1 || 99))
-    .map((filtro) => ({
-        ...filtro,
-        // La barra usa selects que no aceptan opciones con valor vacío: «Todos» va como 'todos' (handleFilterChange lo limpia).
-        options: filtro.options?.map((option) => ({
-            ...option,
-            value: option.value === '' ? 'todos' : option.value,
-            // Como la maqueta: «Campaña Todas», «Pago Todos», «T. curso Todos», «Usuario Todos».
-            label: option.label === 'Todos' && ETIQUETA_FILTRO[filtro.key] ? `${ETIQUETA_FILTRO[filtro.key]} ${filtro.key === 'campanas' ? 'Todas' : 'Todos'}` : option.label
-        })),
-        ...(['fechaInicio', 'fecha_inicio'].includes(filtro.key) ? { separatorAfter: 'a' } : {})
-    })))
+/** CFG-26-0063: filtros con casillas (varios valores, separados por coma al backend), en el orden del prototipo. */
+const FILTROS_MULTI: Array<{ keys: string[]; label: string; allLabel: string; sinFiltro: string[] }> = [
+    { keys: ['campanas'], label: 'Campaña', allLabel: 'Todas', sinFiltro: ['', 'todos', '0'] },
+    { keys: ['estados_pago'], label: 'Pago', allLabel: 'Todos', sinFiltro: ['', 'todos', '0'] },
+    { keys: ['tipos_curso', 'tipo_curso'], label: 'T. curso', allLabel: 'Todos', sinFiltro: ['', 'todos'] },
+    { keys: ['estado_usuario'], label: 'Usuario', allLabel: 'Todos', sinFiltro: ['', 'todos'] }
+]
+const filtrosMulti = computed(() => FILTROS_MULTI.map((definicion) => {
+    const config = filterConfig.value.find((filtro) => definicion.keys.includes(filtro.key))
+    if (!config) return null
+    return {
+        key: config.key,
+        label: definicion.label,
+        allLabel: definicion.allLabel,
+        options: (config.options || [])
+            .map((option) => ({ label: String(option.label), value: String(option.value) }))
+            .filter((option) => !definicion.sinFiltro.includes(option.value) && option.label !== 'Todos')
+    }
+}).filter((filtro): filtro is NonNullable<typeof filtro> => filtro !== null))
+
+function valorFiltro(key: string): string {
+    const valor = (filters.value as Record<string, unknown>)?.[key]
+    return valor === undefined || valor === null ? '' : String(valor)
+}
+
+function seleccionados(key: string): string[] {
+    return valorFiltro(key).split(',').map((valor) => valor.trim()).filter((valor) => valor !== '' && valor !== 'todos')
+}
+
+const filtrosActivos = computed(() => (valorFiltro('fechaInicio') || valorFiltro('fechaFin') ? 1 : 0)
+    + filtrosMulti.value.filter((filtro) => seleccionados(filtro.key).length > 0).length)
+
+async function limpiarFiltros() {
+    filters.value = {}
+    currentPage.value = 1
+    await loadCursos({ page: 1 })
+}
 
 /** Buscador de la cabecera (con una pequeña espera para no consultar en cada tecla). */
 const searchInput = ref('')
