@@ -1,26 +1,5 @@
 <template>
   <div class="">
-    <!-- Barra TC Yuan global (solo Coordinación) -->
-    <div v-if="role === ROLES.COORDINACION" class="mb-4 p-3 rounded-lg bg-gray-50 dark:bg-gray-800/50 flex flex-wrap items-center gap-3">
-      <label class="font-medium text-gray-700 dark:text-gray-300">TC Yuan (global):</label>
-      <UInput
-        v-model="tcYuanGlobal"
-        type="number"
-        step="0.000001"
-        min="0"
-        placeholder="Ej. 0.138"
-        class="w-32"
-      />
-      <UButton
-        color="primary"
-        size="sm"
-        :loading="savingTcYuan"
-        @click="handleSaveTcYuanGlobal"
-      >
-        Guardar
-      </UButton>
-    </div>
-
     <div v-if="isDesktop || role === ROLES.DOCUMENTACION || roleEsComoJefeImportacion(role) || role === ROLES.FINANZAS || isAlmacen">
       <DataTable
         title="Carga Consolidada Abierta"
@@ -41,7 +20,7 @@
         :show-secondary-search="false"
         :show-filters="true"
         :prominent-toolbar="isAlmacen"
-        :full-width="isAlmacen"
+        :full-width="true"
         :keep-spanish-headers="isEncargadoChina"
         :filter-config="filterConfig"
         :filters-value="filters"
@@ -56,8 +35,9 @@
         @filter-change="handleFilterChange"
       >
         <!-- Almacén / Encargado China: barra de filtros de la maqueta (multi-selección con conteo). -->
-        <template v-if="isAlmacen" #filters>
+        <template #filters>
           <ConsolidadoFilterBar
+            v-if="isAlmacen"
             :title="isEncargadoChina ? 'Carga Consolidada Abierta' : translateTableText('Carga Consolidada Abierta', currentRole)"
             :search="search"
             :filters="filters"
@@ -73,6 +53,51 @@
             @change="handleFilterChange"
             @clear="clearBarFilters"
           />
+          <!-- CFG-26-0064: cabecera codificada y barra de filtros (Mes · Año · Estado) para todos los perfiles. -->
+          <ConsolidadoFilterBar
+            v-else
+            title="Carga Consolidada Abierta"
+            :search="search"
+            :filters="filters"
+            :facets="facets"
+            :total="totalRecords"
+            :overall="facetsTotal"
+            :english="false"
+            :keys="barKeys"
+            :extra-filters="barExtraFilters"
+            :hidden-statuses="barHiddenStatuses"
+            results-count
+            @search="handleSearch"
+            @change="handleBarChange"
+            @clear="clearBarFilters"
+          >
+            <template #header>
+              <div class="flex w-full flex-wrap items-start justify-between gap-4" data-testid="abiertos-cabecera">
+                <div class="flex min-w-0 flex-col gap-1">
+                  <div class="flex items-center gap-3">
+                    <UButton v-if="backRoute" icon="i-heroicons-arrow-left" color="neutral" variant="ghost" aria-label="Volver" @click="navigateTo(backRoute)" />
+                    <h1 class="m-0 flex items-center gap-3 text-2xl font-semibold leading-tight text-[#17233a] md:text-3xl dark:text-white">
+                      <svg class="h-7 w-7 shrink-0 text-primary" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 15l2 5h14l2-5" /><path d="M5 15V9h14v6" /><path d="M9 9V5h6v4" /><path d="M12 5V3" /></svg>
+                      Carga Consolidada Abierta
+                    </h1>
+                  </div>
+                  <div class="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-sm text-gray-500 dark:text-gray-400" data-testid="abiertos-codificacion">
+                    <span class="text-base">Fechas de consolidado</span>
+                    <span class="h-4 w-px bg-gray-300 dark:bg-gray-600" aria-hidden="true" />
+                    <span class="inline-flex flex-wrap items-center gap-x-2 text-xs">
+                      <UIcon name="i-heroicons-document" class="h-3.5 w-3.5" />
+                      <span class="font-mono font-semibold text-gray-700 dark:text-gray-200">PB-SGC-IMP-PRO-01-F11</span>
+                      <span class="text-gray-300 dark:text-gray-600">|</span>
+                      <span>Versión: 01</span>
+                      <span class="text-gray-300 dark:text-gray-600">|</span>
+                      <span>03/11/2026</span>
+                    </span>
+                  </div>
+                </div>
+                <CreateConsolidadoModal v-if="puedeGestionarConsolidado" :id="currentConsolidado" @submit="handleCreateConsolidado" />
+              </div>
+            </template>
+          </ConsolidadoFilterBar>
         </template>
         <template #actions>
           <template v-if="puedeGestionarConsolidado">
@@ -156,6 +181,7 @@
 import { ref, h, resolveComponent, onMounted, onUnmounted, computed, toRef } from 'vue'
 import type { TableColumn, TableRow } from '@nuxt/ui'
 import type { FilterConfig } from '~/types/data-table'
+import type { ContenedorFacetKey } from '~/types/cargaconsolidada/contenedor'
 import { useConsolidado } from '~/composables/cargaconsolidada/useConsolidado'
 import { ESTADO_LABEL_MAP_ALMACEN } from '~/components/cargaconsolidada/consolidado/CargaConsolidadaCompletadosView/constants'
 import ConsolidadoFilterBar from '~/components/cargaconsolidada/consolidado/ConsolidadoFilterBar.vue'
@@ -231,6 +257,31 @@ const {
   updateEstadoFinanzas,
 } = useConsolidado(toRef(props, 'role'))
 
+/** Barra de Importaciones y demás perfiles (CFG-26-0064): Mes · Año · [País] · Estado, como el prototipo. */
+const barKeys = computed<ContenedorFacetKey[]>(() => {
+  const keys: ContenedorFacetKey[] = ['mes', 'anio']
+  if (paisOptions.value.length > 2) keys.push('id_pais')
+  if (!isFinanzas.value) keys.push('estado_china')
+  return keys
+})
+const barExtraFilters = computed(() => {
+  const extra: { key: string; label: string; options: { value: string; label: string }[] }[] = []
+  if (isFinanzas.value) {
+    extra.push({ key: 'estado_finanzas', label: 'Estado', options: FINANZAS_STATUS_OPTIONS.filter((o) => o.value !== 'todos').map((o) => ({ ...o })) })
+  }
+  if (isOrgAdmin.value && organizacionOptions.value.length > 2) {
+    extra.push({ key: 'organizacion_id', label: 'Organización', options: organizacionOptions.value.filter((o) => o.value !== 'todos') })
+  }
+  return extra
+})
+// Documentación y Jefe de Importación listan por estado de documentación: ahí sí puede haber COMPLETADO en China.
+const barHiddenStatuses = computed(() => (props.role === ROLES.DOCUMENTACION || roleEsComoJefeImportacion(props.role) ? [] : ['COMPLETADO']))
+/** Organización admite un solo valor en el back: se queda con el último marcado. */
+function handleBarChange(key: string, values: string[]) {
+  if (key === 'organizacion_id') return handleFilterChange(key, values.at(-1) ?? 'todos')
+  handleFilterChange(key, values)
+}
+
 /** «Clear» de la barra: quita búsqueda y filtros. */
 function clearBarFilters() {
   search.value = ''
@@ -277,30 +328,6 @@ const modal = overlay.create(CreateConsolidadoModal)
 const partirModal = overlay.create(PartirConsolidadoModal)
 const currentConsolidado = ref<number | null>(null)
 
-const tcYuanGlobal = ref<string | number>('')
-const savingTcYuan = ref(false)
-const fetchTcYuanGlobal = async () => {
-  if (props.role !== ROLES.COORDINACION) return
-  try {
-    const r = await ConsolidadoService.getTcYuanGlobal()
-    tcYuanGlobal.value = r.tc_yuan != null ? r.tc_yuan : ''
-  } catch (_) {
-    tcYuanGlobal.value = ''
-  }
-}
-const handleSaveTcYuanGlobal = async () => {
-  savingTcYuan.value = true
-  try {
-    const val = tcYuanGlobal.value !== '' && tcYuanGlobal.value != null ? Number(tcYuanGlobal.value) : null
-    await ConsolidadoService.updateTcYuanGlobal(val)
-    showSuccess('TC Yuan guardado', 'El tipo de cambio Yuan se ha actualizado correctamente.')
-  } catch (e: any) {
-    showError('Error al guardar TC Yuan', e?.message || 'No se pudo guardar.')
-  } finally {
-    savingTcYuan.value = false
-  }
-}
-
 const isDesktop = ref(false)
 const tableMeta = {
   class: {
@@ -324,7 +351,6 @@ const updateIsDesktop = () => {
 onMounted(() => {
   updateIsDesktop()
   window.addEventListener('resize', updateIsDesktop, { passive: true })
-  fetchTcYuanGlobal()
 })
 onUnmounted(() => {
   try {
