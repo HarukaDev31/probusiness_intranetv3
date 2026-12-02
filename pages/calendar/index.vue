@@ -1,38 +1,67 @@
 <template>
-  <div class="flex flex-col h-full min-h-0 bg-white dark:bg-gray-900">
-    <div class="flex items-center min-h-[72px] py-5 gap-3 flex-nowrap border-b border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 px-4 md:px-5 shrink-0">
-      <CalendarFilters
-        v-if="isCoordinacionOrDocumentacion"
-        :responsables="responsablesForFilter"
-        :contenedores="contenedores"
-        :usa-consolidado="usaConsolidado"
-        :can-filter-by-responsable="calendarPermissions.canFilterByResponsable"
-        :current-user-id="currentUserId"
-        :filters="filters"
-        :get-responsable-color="getResponsableColor"
-        :disabled="!hasLoadedInitially"
-        @filter-change="onFilterChange"
-      />
-      <CalendarHeaderActions
-        :role-groups="myRoleGroups"
-        :selected-role-group-id="currentRoleGroupId"
-        :can-access-config="isCoordinacionOrDocumentacion && calendarPermissions.canAccessConfig"
-        :can-create="isJefeImportaciones"
-        :disabled="!hasLoadedInitially"
-        @change-role-group="onRoleGroupChange"
-        @open-progress="navigateTo(getCalendarRoute('/calendar/progreso'))"
-        @open-config="navigateTo(getCalendarRoute('/calendar/config'))"
-        @create="activityModal.open({ initialDate: toIsoDate(currentDate) })"
-      />
+  <div class="flex flex-col h-full min-h-0">
+    <!-- CFG-26-0065: cabecera codificada (Calendario Operativo) y barra de filtros como el prototipo, para todos los que acceden. -->
+    <div class="flex shrink-0 flex-col gap-5 px-4 pt-6 md:px-8">
+      <div class="flex flex-wrap items-start justify-between gap-4" data-testid="calendar-cabecera">
+        <div class="flex min-w-0 flex-col gap-1">
+          <h1 class="m-0 flex items-center gap-3 text-2xl font-semibold leading-tight text-[#17233a] md:text-3xl dark:text-white">
+            <UIcon name="i-heroicons-calendar" class="h-7 w-7 shrink-0 text-primary" />Mi progreso
+          </h1>
+          <div class="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-sm text-gray-500 dark:text-gray-400" data-testid="calendar-codificacion">
+            <span class="text-base">Calendario Operativo</span>
+            <span class="h-4 w-px bg-gray-300 dark:bg-gray-600" aria-hidden="true" />
+            <span class="inline-flex flex-wrap items-center gap-x-2 text-xs">
+              <UIcon name="i-heroicons-document" class="h-3.5 w-3.5" />
+              <span class="font-mono font-semibold text-gray-700 dark:text-gray-200">PB-SGC-IMP-PRO-01-F12</span>
+              <span class="text-gray-300 dark:text-gray-600">|</span>
+              <span>Versión: 01</span>
+              <span class="text-gray-300 dark:text-gray-600">|</span>
+              <span>03/11/2026</span>
+            </span>
+          </div>
+        </div>
+        <CalendarHeaderActions
+          :role-groups="myRoleGroups"
+          :selected-role-group-id="currentRoleGroupId"
+          :can-access-config="isCoordinacionOrDocumentacion && calendarPermissions.canAccessConfig"
+          :can-create="isJefeImportaciones"
+          :disabled="!hasLoadedInitially"
+          @change-role-group="onRoleGroupChange"
+          @open-progress="navigateTo(getCalendarRoute('/calendar/progreso'))"
+          @open-config="navigateTo(getCalendarRoute('/calendar/config'))"
+          @create="activityModal.open({ initialDate: toIsoDate(currentDate) })"
+        />
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2 rounded-2xl border border-gray-200/80 bg-white p-2.5 shadow-sm md:gap-3 dark:border-gray-700 dark:bg-gray-800" data-testid="calendar-barra-filtros">
+        <span class="inline-flex h-10 items-center gap-2 rounded-lg bg-orange-50 px-3.5 text-sm font-semibold text-primary dark:bg-primary/15">
+          <UIcon name="i-heroicons-funnel" class="size-4" />Filtros
+          <span v-if="filtrosActivos" class="inline-flex size-5 items-center justify-center rounded-full bg-primary text-xs font-bold text-white">{{ filtrosActivos }}</span>
+        </span>
+        <CalendarFilters
+          :responsables="responsablesForFilter"
+          :contenedores="contenedores"
+          :usa-consolidado="usaConsolidado"
+          :can-filter-by-responsable="calendarPermissions.canFilterByResponsable"
+          :current-user-id="currentUserId"
+          :filters="filters"
+          :get-responsable-color="getResponsableColor"
+          :disabled="!hasLoadedInitially"
+          @filter-change="onFilterChange"
+        />
+        <span class="ml-auto whitespace-nowrap pr-2 text-sm text-muted" aria-live="polite">
+          <b class="text-highlighted">{{ visibleEvents.length }}</b> {{ visibleEvents.length === 1 ? 'actividad' : 'actividades' }}
+        </span>
+      </div>
     </div>
 
-    <div class="flex-1 min-h-0 overflow-auto relative px-4 md:px-6 lg:px-8 py-4 w-9/10 mx-auto">
+    <div class="relative min-h-0 flex-1 overflow-auto px-4 py-4 md:px-8">
       <div v-if="error && !loading" class="text-center py-12">
         <p class="text-red-500">{{ error }}</p>
         <UButton label="Reintentar" class="mt-4" @click="loadEvents(true)" />
       </div>
 
-      <div class="h-full bg-white dark:bg-gray-800 relative">
+      <div class="relative h-full rounded-2xl border border-gray-200/80 bg-white px-3 shadow-sm md:px-4 dark:border-gray-700 dark:bg-gray-800">
         <div v-if="loading" class="absolute inset-0 z-20 bg-white dark:bg-gray-900">
           <CalendarSkeleton />
         </div>
@@ -43,6 +72,7 @@
               :key="month.key"
               :class="index > 0 ? 'mt-8' : ''"
               :month="month"
+              :show-nav="months.length === 1"
               :show-consolidado="usaConsolidado"
               :can-reorder="isJefeImportaciones"
               :dragging-event="draggingEvent"
@@ -56,6 +86,8 @@
               @drag-enter="onDragEnter"
               @drop="onDrop"
               @drag-end="resetDrag"
+              @prev="goMonth(-1)"
+              @next="goMonth(1)"
             />
           </div>
         </Transition>
@@ -79,6 +111,7 @@ import type { CalendarFilterChange } from '~/components/calendar/CalendarFilters
 import CalendarHeaderActions from '~/components/calendar/CalendarHeaderActions.vue'
 import CalendarSkeleton from '~/components/calendar/CalendarSkeleton.vue'
 import CalendarMonthGrid from '~/components/calendar/month/CalendarMonthGrid.vue'
+import { RESPONSABLES_OCULTOS_FILTRO } from '~/constants/calendar'
 
 const {
   visibleEvents,
@@ -175,9 +208,46 @@ const loadEvents = async (force = false) => {
 // ============================================
 
 /** El jefe filtra por todo el equipo; un miembro solo puede elegirse a sí mismo. */
+const esResponsableOculto = (r: { id: number; nombre?: string | null }) =>
+  RESPONSABLES_OCULTOS_FILTRO.ids.includes(r.id)
+  || RESPONSABLES_OCULTOS_FILTRO.nombres.includes(String(r.nombre ?? '').trim().toLowerCase())
+
 const responsablesForFilter = computed(() =>
-  isJefeImportaciones.value ? responsables.value : responsables.value.filter(r => r.id === currentUserId.value)
+  isJefeImportaciones.value
+    ? responsables.value.filter(r => !esResponsableOculto(r))
+    : responsables.value.filter(r => r.id === currentUserId.value)
 )
+
+/** Filtros activos (para el contador de «Filtros»): consolidado, responsable elegido y fecha. */
+const filtrosActivos = computed(() => {
+  const f = filters.value
+  let n = 0
+  if (f.contenedor_ids?.length) n++
+  if (f.responsable_ids?.length || (isJefeImportaciones.value && f.responsable_id != null)) n++
+  if (f.start_date && f.end_date) {
+    const mes = monthRange(currentDate.value.year, currentDate.value.month)
+    // El rango del mes visible que se pone por defecto a los miembros no cuenta como filtro.
+    if (f.start_date !== mes.start || f.end_date !== mes.end) n++
+  }
+  return n
+})
+
+/** Flechas del título: mes anterior / siguiente (si el rango era el mes visible, se mueve con él). */
+const goMonth = async (delta: number) => {
+  const previo = monthRange(currentDate.value.year, currentDate.value.month)
+  currentDate.value = currentDate.value.add({ months: delta })
+  const { start_date, end_date } = filters.value
+  if (start_date && end_date) {
+    if (start_date === previo.start && end_date === previo.end) {
+      const mes = monthRange(currentDate.value.year, currentDate.value.month)
+      setFilters({ start_date: mes.start, end_date: mes.end })
+    } else {
+      setFilters({ start_date: undefined, end_date: undefined })
+    }
+  }
+  updateUrl()
+  await loadEvents(true)
+}
 
 const onFilterChange = async (change: CalendarFilterChange) => {
   setFilters({

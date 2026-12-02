@@ -1,6 +1,20 @@
 <template>
   <UPopover>
     <UButton
+      v-if="prefix"
+      color="neutral"
+      variant="outline"
+      :size="size"
+      :class="['h-10 rounded-lg text-sm', start ? 'ring-primary bg-orange-50/70 dark:bg-primary/10' : '', buttonClass]"
+      :disabled="disabled"
+    >
+      <span class="text-muted">{{ prefix }}</span>
+      <UIcon name="i-heroicons-calendar" class="h-4 w-4 text-gray-700 dark:text-gray-200" />
+      <span class="font-semibold" :class="start ? 'text-primary' : 'text-highlighted'">{{ label }}</span>
+      <UIcon name="i-heroicons-chevron-down" class="h-4 w-4 opacity-70" />
+    </UButton>
+    <UButton
+      v-else
       icon="i-heroicons-calendar"
       :label="label"
       variant="outline"
@@ -49,6 +63,8 @@ const props = withDefaults(defineProps<{
   buttonClass?: string
   disabled?: boolean
   emptyLabel?: string
+  /** Etiqueta dentro del botón («Fecha»). */
+  prefix?: string
 }>(), {
   size: 'sm',
   buttonClass: '',

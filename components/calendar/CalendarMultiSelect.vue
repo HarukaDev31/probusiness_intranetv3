@@ -8,8 +8,16 @@
     :disabled="disabled"
     multiple
     :search-input="{ placeholder: 'Buscar...' }"
+    :ui="prefix ? { base: ['h-10 rounded-lg text-sm', modelValue.length ? 'ring-1 ring-primary bg-orange-50/70 dark:bg-primary/10' : ''].join(' '), content: 'min-w-60' } : undefined"
     @update:model-value="onChange"
   >
+    <!-- Con `prefix`: «Consolidado Todos» dentro del botón, como el prototipo (CFG-26-0065). -->
+    <template v-if="prefix" #default>
+      <span class="truncate">
+        <span class="text-muted">{{ prefix }}</span>
+        <span class="ml-1 font-semibold" :class="modelValue.length ? 'text-primary' : 'text-highlighted'">{{ valueText }}</span>
+      </span>
+    </template>
     <template v-if="showColors" #item="{ item }">
       <div class="flex items-center gap-2">
         <div
@@ -44,6 +52,8 @@ const props = withDefaults(defineProps<{
   size?: 'xs' | 'sm' | 'md' | 'lg' | 'xl'
   disabled?: boolean
   showColors?: boolean
+  /** Etiqueta dentro del botón («Consolidado», «Responsable»). */
+  prefix?: string
 }>(), {
   allLabel: 'Todos',
   size: 'sm',
@@ -56,6 +66,12 @@ const emit = defineEmits<{
 }>()
 
 const items = computed<CalendarMultiSelectOption[]>(() => [{ label: props.allLabel, value: ALL_VALUE }, ...props.options])
+
+const valueText = computed(() => {
+  if (!props.modelValue.length) return props.allLabel
+  if (props.modelValue.length === 1) return props.options.find(o => o.value === props.modelValue[0])?.label ?? '1 seleccionado'
+  return `${props.modelValue.length} seleccionados`
+})
 
 const selectValue = computed<number[]>(() => (props.modelValue.length ? [...props.modelValue] : [ALL_VALUE]))
 
