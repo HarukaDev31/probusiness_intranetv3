@@ -1,5 +1,5 @@
 <template>
-  <div class="flex items-center gap-2 ml-auto shrink-0">
+  <div class="flex flex-wrap items-center gap-3 ml-auto">
     <USelectMenu
       v-if="roleGroups.length > 1"
       :model-value="selectedOption"
@@ -12,20 +12,20 @@
     />
     <UButton
       icon="i-heroicons-chart-bar"
-      variant="ghost"
-      size="xs"
+      color="primary"
+      variant="outline"
       label="Progreso"
-      class="hidden sm:inline-flex"
+      class="hidden h-11 rounded-xl bg-white px-4 font-semibold sm:inline-flex dark:bg-gray-900"
       :disabled="disabled"
       @click="emit('open-progress')"
     />
     <UButton
       v-if="canAccessConfig"
       icon="i-heroicons-cog-6-tooth"
-      variant="ghost"
-      size="xs"
+      color="primary"
+      variant="outline"
       label="Configuración"
-      class="hidden sm:inline-flex"
+      class="hidden h-11 rounded-xl bg-white px-4 font-semibold sm:inline-flex dark:bg-gray-900"
       :disabled="disabled"
       @click="emit('open-config')"
     />
@@ -33,9 +33,8 @@
       v-if="canCreate"
       icon="i-heroicons-plus"
       color="primary"
-      size="xs"
-      label="Crear Actividad"
-      class="hidden sm:inline-flex"
+      label="Crear actividad"
+      class="hidden h-11 rounded-xl px-4 font-semibold sm:inline-flex"
       :disabled="disabled"
       @click="emit('create')"
     />

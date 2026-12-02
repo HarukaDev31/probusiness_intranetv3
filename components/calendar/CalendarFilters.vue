@@ -1,12 +1,12 @@
 <template>
-  <div class="flex items-center gap-3 md:gap-4 shrink-0 flex-nowrap">
+  <div class="flex flex-wrap items-center gap-2 md:gap-3">
     <div v-if="usaConsolidado" class="flex items-center gap-2 shrink-0">
-      <span class="text-base text-gray-500 dark:text-gray-400 hidden lg:inline shrink-0">Consolidado</span>
       <CalendarMultiSelect
         v-model="contenedorIds"
         :options="contenedorOptions"
+        prefix="Consolidado"
         size="md"
-        class="w-[160px] sm:w-[180px]"
+        class="min-w-[170px]"
         :disabled="disabled"
         @update:model-value="emitFilters"
       />
@@ -14,13 +14,13 @@
 
     <!-- Responsable: jefe elige varios; los demás solo "Todos" / "Yo" -->
     <div v-if="canFilterByResponsable" class="flex items-center gap-2 shrink-0">
-      <span class="text-base text-gray-500 dark:text-gray-400 hidden lg:inline shrink-0">Responsable</span>
       <CalendarMultiSelect
         v-if="multiResponsable"
         v-model="responsableIds"
         :options="responsableOptions"
+        prefix="Responsable"
         size="md"
-        class="w-[160px] sm:w-[180px]"
+        class="min-w-[170px]"
         show-colors
         :disabled="disabled"
         @update:model-value="emitFilters"
@@ -30,19 +30,24 @@
         :model-value="singleResponsableOption"
         :items="singleResponsableOptions"
         size="md"
-        class="w-[160px] sm:w-[180px]"
+        class="min-w-[170px]"
+        :ui="{ base: 'h-10 rounded-lg text-sm' }"
         :disabled="disabled"
         @update:model-value="onSingleResponsable"
-      />
+      >
+        <template #default>
+          <span class="truncate"><span class="text-muted">Responsable</span> <span class="font-semibold text-highlighted">{{ singleResponsableOption?.label ?? 'Todos' }}</span></span>
+        </template>
+      </USelectMenu>
     </div>
 
     <div class="flex items-center gap-2 shrink-0">
-      <span class="text-base text-gray-500 dark:text-gray-400 hidden lg:inline shrink-0">Fecha</span>
       <CalendarDateRangeButton
         v-model:start="startDate"
         v-model:end="endDate"
+        prefix="Fecha"
+        :is-default="esRangoPorDefecto"
         size="md"
-        button-class="min-w-[160px]"
         :disabled="disabled"
         @apply="emitFilters"
         @clear="emitFilters"
@@ -73,7 +78,9 @@ const props = withDefaults(defineProps<{
   filters: CalendarFilters
   getResponsableColor: (userId: number, nombre?: string | null) => string
   disabled?: boolean
-}>(), { disabled: false })
+  /** Rango que se aplica por defecto (mes visible de un miembro): no cuenta como búsqueda. */
+  defaultRange?: { start: string; end: string } | null
+}>(), { disabled: false, defaultRange: null })
 
 const emit = defineEmits<{
   (e: 'filter-change', filters: CalendarFilterChange): void
@@ -120,6 +127,11 @@ const onSingleResponsable = (option: { label: string; value: number | null } | u
   responsableIds.value = option?.value != null ? [option.value] : []
   emitFilters()
 }
+
+const esRangoPorDefecto = computed(() =>
+  !!props.defaultRange && !!startDate.value && !!endDate.value
+  && toIsoDate(startDate.value) === props.defaultRange.start && toIsoDate(endDate.value) === props.defaultRange.end
+)
 
 const emitFilters = () => {
   const payload: CalendarFilterChange = {

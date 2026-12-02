@@ -86,3 +86,9 @@ export const MONTHS = [
 export const MONTHS_SHORT = ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ago', 'Sep', 'Oct', 'Nov', 'Dic']
 
 export const PER_PAGE_OPTIONS = [10, 25, 50, 100].map(value => ({ label: `${value} por página`, value }))
+
+/**
+ * Usuarios que no se listan en el filtro «Responsable» (CFG-26-0065): ven el calendario
+ * pero no tienen actividades a su cargo (Planeamiento y Procesos). Por id o por nombre.
+ */
+export const RESPONSABLES_OCULTOS_FILTRO = { ids: [29387], nombres: ['meliza valle'] }

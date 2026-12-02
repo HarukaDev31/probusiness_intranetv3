@@ -1,8 +1,12 @@
 <template>
   <section>
-    <h2 class="py-3 md:py-4 text-xl md:text-2xl font-bold text-gray-900 dark:text-white uppercase tracking-wide text-center">
-      {{ month.title }}
-    </h2>
+    <div class="flex items-center justify-center gap-6 py-3 md:py-4">
+      <UButton v-if="showNav" icon="i-heroicons-chevron-left" color="neutral" variant="outline" size="sm" aria-label="Mes anterior" data-testid="calendar-prev" @click="emit('prev')" />
+      <h2 class="m-0 min-w-56 text-center text-xl font-bold uppercase tracking-wide text-gray-900 md:text-2xl dark:text-white">
+        {{ month.title }}
+      </h2>
+      <UButton v-if="showNav" icon="i-heroicons-chevron-right" color="neutral" variant="outline" size="sm" aria-label="Mes siguiente" data-testid="calendar-next" @click="emit('next')" />
+    </div>
 
     <div class="grid grid-cols-7 border-b-2 border-gray-300 dark:border-gray-600 bg-gray-800 dark:bg-gray-900">
       <div v-for="day in WEEK_DAYS_SHORT" :key="day" class="py-2.5 md:py-3 px-1 text-center text-xs md:text-sm font-bold text-white">
@@ -86,6 +90,8 @@ import { colorsToBackground } from '~/utils/calendar/events'
 import CalendarEventBar from '~/components/calendar/month/CalendarEventBar.vue'
 
 const props = defineProps<{
+  /** Flechas para cambiar de mes junto al título (CFG-26-0065). */
+  showNav?: boolean
   month: CalendarMonth
   showConsolidado: boolean
   /** Solo el jefe puede reordenar arrastrando. */
@@ -105,6 +111,8 @@ const emit = defineEmits<{
   (e: 'drag-enter', event: CalendarEvent): void
   (e: 'drop', event: CalendarEvent): void
   (e: 'drag-end'): void
+  (e: 'prev'): void
+  (e: 'next'): void
 }>()
 
 const COLUMN_WIDTH = 100 / 7
