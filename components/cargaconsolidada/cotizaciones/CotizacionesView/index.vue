@@ -79,7 +79,7 @@
                         <h1 class="m-0 text-2xl md:text-3xl font-semibold leading-tight text-[#17233a] dark:text-white">Consolidado #{{ carga }}</h1>
                         <div class="flex flex-wrap items-center gap-x-2 gap-y-1 text-gray-600 dark:text-gray-300">
                             <span class="inline-flex items-center gap-1.5 text-base md:text-lg font-medium text-[#17233a] dark:text-gray-100">
-                                <UIcon name="i-heroicons-clipboard-document-list" class="h-5 w-5 text-[#f26522]" />Lista de Embarque
+                                Lista de Embarque
                             </span>
                             <span class="text-gray-300 dark:text-gray-600">|</span>
                             <span class="inline-flex flex-wrap items-center gap-x-2 font-mono text-xs">
