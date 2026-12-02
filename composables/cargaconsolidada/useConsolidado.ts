@@ -27,6 +27,7 @@ export const useConsolidado = (roleRef?: Ref<string> | ComputedRef<string>) => {
         organizacion_id: 'todos',
         empresa: 'todos',
         id_pais: 'todos',
+        mes: 'todos',
         completado: false
     })
     const anioOptions = ref<{ label: string; value: string }[]>([
@@ -85,6 +86,9 @@ export const useConsolidado = (roleRef?: Ref<string> | ComputedRef<string>) => {
             }
             if (filters.value.id_pais && filters.value.id_pais !== 'todos') {
                 params.id_pais = filters.value.id_pais
+            }
+            if (filters.value.mes && filters.value.mes !== 'todos') {
+                params.mes = filters.value.mes
             }
 
             const response = await ConsolidadoService.getConsolidadoData(params)
@@ -184,7 +188,7 @@ export const useConsolidado = (roleRef?: Ref<string> | ComputedRef<string>) => {
             // Selección múltiple (barra de filtros): lista vacía = todos.
             ;(filters.value as Record<string, unknown>)[filterKey] = value.length ? value : 'todos'
         } else if (value === 'todos') {
-            if (filterKey === 'estado_china' || filterKey === 'anio' || filterKey === 'estado_finanzas' || filterKey === 'organizacion_id' || filterKey === 'empresa' || filterKey === 'id_pais') {
+            if (filterKey === 'estado_china' || filterKey === 'anio' || filterKey === 'estado_finanzas' || filterKey === 'organizacion_id' || filterKey === 'empresa' || filterKey === 'id_pais' || filterKey === 'mes') {
                 filters.value[filterKey] = 'todos'
             } else {
                 delete filters.value[filterKey]
@@ -207,6 +211,7 @@ export const useConsolidado = (roleRef?: Ref<string> | ComputedRef<string>) => {
             organizacion_id: 'todos',
             empresa: 'todos',
             id_pais: 'todos',
+            mes: 'todos',
             completado: filters.value.completado,
         }
         pagination.value.current_page = 1
@@ -223,6 +228,7 @@ export const useConsolidado = (roleRef?: Ref<string> | ComputedRef<string>) => {
                 organizacion_id: 'todos',
                 empresa: 'todos',
                 id_pais: 'todos',
+                mes: 'todos',
                 completado: filters.value.completado,
             }
             pagination.value.current_page = 1

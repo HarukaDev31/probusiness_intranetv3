@@ -72,7 +72,7 @@ export interface ContenedorFacetOption {
     count: number
 }
 
-export type ContenedorFacetKey = 'anio' | 'id_pais' | 'empresa' | 'estado_china'
+export type ContenedorFacetKey = 'anio' | 'id_pais' | 'empresa' | 'estado_china' | 'mes'
 
 export type ContenedorFacets = Record<ContenedorFacetKey, ContenedorFacetOption[]>
 
@@ -94,7 +94,9 @@ export interface ContenedorFilters {
    /** Año de f_inicio del consolidado (`todos` = sin filtro). */
    anio?: string | string[]
    /** Estado finanzas (`todos` = sin filtro). */
-   estado_finanzas?: string
+   estado_finanzas?: string | string[]
+   /** Mes del consolidado (ENERO…), uno o varios (`todos` = sin filtro). */
+   mes?: string | string[]
    /** Org 1: filtrar consolidados por organización (`todos` = sin filtro). */
    organizacion_id?: string
    /** Almacén: filtrar por empresa del consolidado (`todos` = sin filtro). */
