@@ -46,6 +46,7 @@
           :current-user-id="currentUserId"
           :filters="filters"
           :get-responsable-color="getResponsableColor"
+          :default-range="isJefeImportaciones ? null : monthRange(currentDate.year, currentDate.month)"
           :disabled="!hasLoadedInitially"
           @filter-change="onFilterChange"
         />
