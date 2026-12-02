@@ -1,6 +1,36 @@
 <template>
 
-  <div v-if="currentRole !== ROLES.CONTENEDOR_ALMACEN" :class="fullWidth ? 'w-full' : 'space-y-3 w-full grid grid-cols-2 lg:grid-cols-7 gap-2 h-auto min-h-0'">
+  <!-- `pill`: chip compacto «WhatsApp Curso · Desconectado ⟳» (CFG-26-0063). -->
+  <div v-if="pill && currentRole !== ROLES.CONTENEDOR_ALMACEN" class="inline-flex flex-wrap items-center justify-end gap-2" data-testid="whatsapp-pill">
+    <span
+      v-for="item in instances"
+      :key="item.key"
+      class="inline-flex h-9 items-center gap-2 rounded-full border border-gray-200 bg-white pl-3 pr-1.5 text-sm shadow-sm dark:border-gray-700 dark:bg-gray-800"
+    >
+      <UIcon name="i-heroicons-device-phone-mobile" class="h-4 w-4 text-gray-700 dark:text-gray-200" />
+      <span class="font-medium text-gray-900 dark:text-white">{{ item.label || `WhatsApp ${item.key}` }}</span>
+      <span v-if="loadingStates[item.instanceName]" class="inline-flex items-center gap-1 rounded-full bg-gray-100 px-2.5 py-0.5 text-xs text-gray-500 dark:bg-gray-700">
+        <UIcon name="i-heroicons-arrow-path" class="h-3.5 w-3.5 animate-spin" />Verificando
+      </span>
+      <span
+        v-else
+        class="inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-sm font-semibold"
+        :class="getStatusBadge(item.instanceName) === 'Conectado' ? 'bg-green-50 text-green-700 dark:bg-green-900/30 dark:text-green-400' : 'bg-orange-50 text-primary dark:bg-primary/15'"
+      >
+        {{ getStatusBadge(item.instanceName) }}
+        <button
+          v-if="getStatusBadge(item.instanceName) === 'Desconectado'"
+          type="button"
+          class="inline-flex items-center"
+          aria-label="Reconectar WhatsApp"
+          @click="redirectToManager"
+        >
+          <UIcon name="i-heroicons-arrow-path" class="h-4 w-4" />
+        </button>
+      </span>
+    </span>
+  </div>
+  <div v-else-if="currentRole !== ROLES.CONTENEDOR_ALMACEN" :class="fullWidth ? 'w-full' : 'space-y-3 w-full grid grid-cols-2 lg:grid-cols-7 gap-2 h-auto min-h-0'">
     <div
       v-for="item in instances"
       :key="item.key"
@@ -64,6 +94,8 @@ const { currentRole } = useUserRole()
 interface InstanceItem {
   instanceName: string
   key: string
+  /** Texto del chip en modo `pill` (por defecto «WhatsApp {key}»). */
+  label?: string
 }
 
 interface InstanceStatus {
@@ -81,13 +113,16 @@ interface Props {
   refreshInterval?: number
   compact?: boolean
   fullWidth?: boolean
+  /** Chip redondeado y compacto (cabecera del Curso). */
+  pill?: boolean
 }
 
 const props = withDefaults(defineProps<Props>(), {
   autoRefresh: false,
   refreshInterval: 30000, // 30 segundos por defecto
   compact: false,
-  fullWidth: false
+  fullWidth: false,
+  pill: false
 })
 
 const config = useRuntimeConfig()

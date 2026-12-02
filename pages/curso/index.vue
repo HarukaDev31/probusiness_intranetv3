@@ -1,16 +1,13 @@
 <template>
     <div class="p-6 flex flex-col gap-5">
         <!-- CFG-26-0063: cabecera codificada (PB-SGC-COM-PRO-03-F02), WhatsApp a la derecha, pestañas y filtros en barra. -->
-        <div class="flex justify-end">
-            <div class="w-auto shrink-0">
-                <WhatsappNumbersStatus
-                    :instances="[{ instanceName: 'COURSE', key: 'CURSO' }]"
-                    :auto-refresh="true"
-                    :refresh-interval="30000"
-                    :compact="true"
-                    :full-width="true"
-                />
-            </div>
+        <div class="-mb-3 flex justify-end">
+            <WhatsappNumbersStatus
+                :instances="[{ instanceName: 'COURSE', key: 'CURSO', label: 'WhatsApp Curso' }]"
+                :auto-refresh="true"
+                :refresh-interval="30000"
+                pill
+            />
         </div>
 
         <div class="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
@@ -19,7 +16,7 @@
                     <UIcon name="i-heroicons-academic-cap" class="h-8 w-8 text-primary" />Curso
                 </h1>
                 <p class="m-0 text-sm text-muted">Control de inscritos, pagos y accesos</p>
-                <div class="inline-flex flex-wrap items-center gap-x-2 gap-y-1 font-mono text-xs text-gray-600 dark:text-gray-300" data-testid="curso-codigo-documento">
+                <div class="mt-1.5 inline-flex flex-wrap items-center gap-x-2 gap-y-1 font-mono text-xs text-gray-600 dark:text-gray-300" data-testid="curso-codigo-documento">
                     <UIcon name="i-heroicons-document-text" class="h-3.5 w-3.5" />
                     <span class="font-semibold text-gray-800 dark:text-gray-100">PB-SGC-COM-PRO-03-F02</span>
                     <span class="text-gray-300 dark:text-gray-600">|</span>
