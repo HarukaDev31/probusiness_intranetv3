@@ -30,7 +30,7 @@
       </span>
     </span>
   </div>
-  <div v-else-if="currentRole !== ROLES.CONTENEDOR_ALMACEN" :class=""fullWidth ? 'w-full' : 'space-y-3 w-full grid grid-cols-2 lg:grid-cols-7 gap-2 h-auto min-h-0'">
+  <div v-else-if="currentRole !== ROLES.CONTENEDOR_ALMACEN" :class="fullWidth ? 'w-full' : 'space-y-3 w-full grid grid-cols-2 lg:grid-cols-7 gap-2 h-auto min-h-0'">
     <div
       v-for="item in instances"
       :key="item.key"
