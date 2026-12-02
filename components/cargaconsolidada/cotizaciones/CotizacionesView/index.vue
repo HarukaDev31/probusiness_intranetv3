@@ -15,7 +15,9 @@
             <template #body-top>
                 <div class="flex flex-col gap-2 w-full">
                     <slot v-if="scope" name="tabs" />
-                    <SectionHeader v-if="!scope" :title="`Contenedor #${carga}`" :headers="headersCotizaciones" :rows="kpiRows"
+                    <!-- CFG-26-0062: mismo encabezado que «Por embarcar» (título grande); la Lista de Embarque codificada va solo allá. -->
+                    <h1 v-if="!scope && muestraCodificacionEmbarque" class="m-0 text-2xl md:text-3xl font-semibold leading-tight text-[#17233a] dark:text-white" data-testid="prospectos-titulo">Consolidado #{{ carga }}</h1>
+                    <SectionHeader v-if="!scope" :title="muestraCodificacionEmbarque ? '' : `Contenedor #${carga}`" :headers="headersCotizaciones" :rows="kpiRows"
                         :loading="loadingCotizaciones || loadingHeaders" />
                     <div class="flex flex-wrap items-center justify-between gap-3">
                         <div class="flex flex-wrap items-center gap-3 min-w-0">
