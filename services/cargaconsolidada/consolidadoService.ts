@@ -8,7 +8,9 @@ export interface ConsolidadoParams {
     /** Año de f_inicio del consolidado. */
     anio?: string | string[]
     /** Estado finanzas del consolidado. */
-    estado_finanzas?: string
+    estado_finanzas?: string | string[]
+    /** Mes del consolidado (ENERO…). */
+    mes?: string | string[]
     completado?: boolean | false
     /** Filtrar por estado de documentación (ej. PENDIENTE). */
     estado_documentacion?: string
@@ -109,9 +111,9 @@ export class ConsolidadoService extends BaseService {
 
             putFilter(cleanParams, 'anio', params.anio)
 
-            if (params.estado_finanzas && params.estado_finanzas.trim() && params.estado_finanzas !== 'todos') {
-                cleanParams.estado_finanzas = params.estado_finanzas.trim()
-            }
+            putFilter(cleanParams, 'estado_finanzas', params.estado_finanzas)
+
+            putFilter(cleanParams, 'mes', params.mes)
 
             if (params.completado !== undefined && params.completado !== null) {
                 cleanParams.completado = params.completado
