@@ -47,7 +47,7 @@
             :overall="facetsTotal"
             :english="usesEnglishTableHeaders(currentRole) && !isEncargadoChina"
             :status-labels="ESTADO_LABEL_MAP_ALMACEN"
-            :hidden-statuses="['COMPLETADO']"
+            :hidden-statuses="['COMPLETADO', 'CERRADO']"
             :hide-back-button="!backRoute"
             @back="backRoute && navigateTo(backRoute)"
             @search="handleSearch"
@@ -251,7 +251,7 @@ const barExtraFilters = computed(() => {
   return extra
 })
 // Documentación y Jefe de Importación listan por estado de documentación: ahí sí puede haber COMPLETADO en China.
-const barHiddenStatuses = computed(() => (props.role === ROLES.DOCUMENTACION || roleEsComoJefeImportacion(props.role) ? [] : ['COMPLETADO']))
+const barHiddenStatuses = computed(() => (props.role === ROLES.DOCUMENTACION || roleEsComoJefeImportacion(props.role) ? [] : ['COMPLETADO', 'CERRADO']))
 /** Organización admite un solo valor en el back: se queda con el último marcado. */
 function handleBarChange(key: string, values: string[]) {
   if (key === 'organizacion_id') return handleFilterChange(key, values.at(-1) ?? 'todos')
