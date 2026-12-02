@@ -1,16 +1,8 @@
 <template>
     <div class="p-6 flex flex-col gap-5">
         <!-- CFG-26-0063: cabecera codificada (PB-SGC-COM-PRO-03-F02), WhatsApp a la derecha, pestañas y filtros en barra. -->
-        <div class="flex flex-wrap items-center gap-3">
-            <div class="inline-flex flex-wrap items-center gap-x-2 gap-y-1 font-mono text-xs text-gray-600 dark:text-gray-300" data-testid="curso-codigo-documento">
-                <UIcon name="i-heroicons-document-text" class="h-3.5 w-3.5" />
-                <span class="font-semibold text-gray-800 dark:text-gray-100">PB-SGC-COM-PRO-03-F02</span>
-                <span class="text-gray-300 dark:text-gray-600">|</span>
-                <span>Versión: 01</span>
-                <span class="text-gray-300 dark:text-gray-600">|</span>
-                <span>28/10/2026</span>
-            </div>
-            <div class="ml-auto w-auto shrink-0">
+        <div class="flex justify-end">
+            <div class="w-auto shrink-0">
                 <WhatsappNumbersStatus
                     :instances="[{ instanceName: 'COURSE', key: 'CURSO' }]"
                     :auto-refresh="true"
@@ -27,6 +19,14 @@
                     <UIcon name="i-heroicons-academic-cap" class="h-8 w-8 text-primary" />Curso
                 </h1>
                 <p class="m-0 text-sm text-muted">Control de inscritos, pagos y accesos</p>
+                <div class="inline-flex flex-wrap items-center gap-x-2 gap-y-1 font-mono text-xs text-gray-600 dark:text-gray-300" data-testid="curso-codigo-documento">
+                    <UIcon name="i-heroicons-document-text" class="h-3.5 w-3.5" />
+                    <span class="font-semibold text-gray-800 dark:text-gray-100">PB-SGC-COM-PRO-03-F02</span>
+                    <span class="text-gray-300 dark:text-gray-600">|</span>
+                    <span>Versión: 01</span>
+                    <span class="text-gray-300 dark:text-gray-600">|</span>
+                    <span>28/10/2026</span>
+                </div>
             </div>
             <div class="flex flex-wrap items-center gap-3">
                 <UInput
@@ -77,7 +77,7 @@
         <DataTable title="" icon="" :data="cursosData" :columns="getAlumnosColumns()" :loading="loading" :current-page="currentPage"
             v-if="activeTab === 'alumnos'" :total-pages="totalPages" :total-records="totalRecords"
             :items-per-page="itemsPerPage" :search-query-value="searchQuery" :show-primary-search="false"
-            :show-filters="false" filters-layout="inline" :fill-viewport="false" :show-export="false"
+            :show-filters="false" filters-layout="inline" :fill-viewport="false" :show-export="false" :full-width="true"
             :empty-state-message="filtrosActivos ? 'Ningún alumno coincide con estos filtros. Cambia o quita un filtro para ver más resultados.' : 'No se encontraron alumnos.'"
             @page-change="handlePageChange"
             @items-per-page-change="handleItemsPerPageChange" />
@@ -86,7 +86,7 @@
             :total-records="totalRecordsPagos" :items-per-page="itemsPerPagePagos"
             :search-query-value="searchQueryPagos" :show-primary-search="true"
             :primary-search-placeholder="'Buscar...'" :show-filters="false" filters-layout="inline" :fill-viewport="false"
-            :filter-config="filterConfigPagos" :filters-value="filtersPagos" :show-export="false"
+            :filter-config="filterConfigPagos" :filters-value="filtersPagos" :show-export="false" :full-width="true"
             empty-state-message="No se encontraron clientes que coincidan con los criterios de búsqueda."
             @update:primarySearch="handleSearchPagos" @page-change="handlePageChangePagos"
             @items-per-page-change="handleItemsPerPageChangePagos" @filter-change="handleFilterChangePagos" />
@@ -164,10 +164,10 @@ const isJefeMarketing = computed(() => currentRole.value === ROLES.JEFE_MARKETIN
 
 /** CFG-26-0063: filtros con casillas (varios valores, separados por coma al backend), en el orden del prototipo. */
 const FILTROS_MULTI: Array<{ keys: string[]; label: string; allLabel: string; sinFiltro: string[] }> = [
-    { keys: ['campanas'], label: 'Campaña', allLabel: 'Todas', sinFiltro: ['', 'todos', '0'] },
-    { keys: ['estados_pago'], label: 'Pago', allLabel: 'Todos', sinFiltro: ['', 'todos', '0'] },
     { keys: ['tipos_curso', 'tipo_curso'], label: 'T. curso', allLabel: 'Todos', sinFiltro: ['', 'todos'] },
-    { keys: ['estado_usuario'], label: 'Usuario', allLabel: 'Todos', sinFiltro: ['', 'todos'] }
+    { keys: ['campanas'], label: 'Campaña', allLabel: 'Todas', sinFiltro: ['', 'todos', '0'] },
+    { keys: ['estado_usuario'], label: 'Usuario', allLabel: 'Todos', sinFiltro: ['', 'todos'] },
+    { keys: ['estados_pago'], label: 'Pago', allLabel: 'Todos', sinFiltro: ['', 'todos', '0'] }
 ]
 const filtrosMulti = computed(() => FILTROS_MULTI.map((definicion) => {
     const config = filterConfig.value.find((filtro) => definicion.keys.includes(filtro.key))
