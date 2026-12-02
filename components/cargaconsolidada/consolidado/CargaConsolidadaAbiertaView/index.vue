@@ -1,5 +1,6 @@
 <template>
-  <div class="">
+  <!-- CFG-26-0064: margen lateral y superior como el prototipo (Almacén conserva su vista). -->
+  <div :class="isAlmacen ? '' : 'px-2 pt-4 md:px-6 md:pt-6'">
     <div v-if="isDesktop || role === ROLES.DOCUMENTACION || roleEsComoJefeImportacion(role) || role === ROLES.FINANZAS || isAlmacen">
       <DataTable
         title="Carga Consolidada Abierta"
@@ -46,7 +47,7 @@
             :overall="facetsTotal"
             :english="usesEnglishTableHeaders(currentRole) && !isEncargadoChina"
             :status-labels="ESTADO_LABEL_MAP_ALMACEN"
-            :hidden-statuses="['COMPLETADO']"
+            :hidden-statuses="['COMPLETADO', 'CERRADO']"
             :hide-back-button="!backRoute"
             @back="backRoute && navigateTo(backRoute)"
             @search="handleSearch"
@@ -72,37 +73,11 @@
             @clear="clearBarFilters"
           >
             <template #header>
-              <div class="flex w-full flex-wrap items-start justify-between gap-4" data-testid="abiertos-cabecera">
-                <div class="flex min-w-0 flex-col gap-1">
-                  <div class="flex items-center gap-3">
-                    <UButton v-if="backRoute" icon="i-heroicons-arrow-left" color="neutral" variant="ghost" aria-label="Volver" @click="navigateTo(backRoute)" />
-                    <h1 class="m-0 flex items-center gap-3 text-2xl font-semibold leading-tight text-[#17233a] md:text-3xl dark:text-white">
-                      <svg class="h-7 w-7 shrink-0 text-primary" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 15l2 5h14l2-5" /><path d="M5 15V9h14v6" /><path d="M9 9V5h6v4" /><path d="M12 5V3" /></svg>
-                      Carga Consolidada Abierta
-                    </h1>
-                  </div>
-                  <div class="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-sm text-gray-500 dark:text-gray-400" data-testid="abiertos-codificacion">
-                    <span class="text-base">Fechas de consolidado</span>
-                    <span class="h-4 w-px bg-gray-300 dark:bg-gray-600" aria-hidden="true" />
-                    <span class="inline-flex flex-wrap items-center gap-x-2 text-xs">
-                      <UIcon name="i-heroicons-document" class="h-3.5 w-3.5" />
-                      <span class="font-mono font-semibold text-gray-700 dark:text-gray-200">PB-SGC-IMP-PRO-01-F11</span>
-                      <span class="text-gray-300 dark:text-gray-600">|</span>
-                      <span>Versión: 01</span>
-                      <span class="text-gray-300 dark:text-gray-600">|</span>
-                      <span>03/11/2026</span>
-                    </span>
-                  </div>
-                </div>
+              <ConsolidadoCodificadoHeader title="Carga Consolidada Abierta">
                 <CreateConsolidadoModal v-if="puedeGestionarConsolidado" :id="currentConsolidado" @submit="handleCreateConsolidado" />
-              </div>
+              </ConsolidadoCodificadoHeader>
             </template>
           </ConsolidadoFilterBar>
-        </template>
-        <template #actions>
-          <template v-if="puedeGestionarConsolidado">
-            <CreateConsolidadoModal @submit="handleCreateConsolidado" :id="currentConsolidado" />
-          </template>
         </template>
       </DataTable>
     </div>
@@ -185,6 +160,7 @@ import type { ContenedorFacetKey } from '~/types/cargaconsolidada/contenedor'
 import { useConsolidado } from '~/composables/cargaconsolidada/useConsolidado'
 import { ESTADO_LABEL_MAP_ALMACEN } from '~/components/cargaconsolidada/consolidado/CargaConsolidadaCompletadosView/constants'
 import ConsolidadoFilterBar from '~/components/cargaconsolidada/consolidado/ConsolidadoFilterBar.vue'
+import ConsolidadoCodificadoHeader from '~/components/cargaconsolidada/consolidado/ConsolidadoCodificadoHeader.vue'
 import { translateTableText, usesEnglishTableHeaders } from '~/constants/table-headers-i18n'
 import { ConsolidadoService } from '~/services/cargaconsolidada/consolidadoService'
 import { ID_ORGANIZACION_ADMIN, ROLES, esRolSocio, roleEsComoJefeImportacion } from '~/constants/roles'
@@ -275,7 +251,7 @@ const barExtraFilters = computed(() => {
   return extra
 })
 // Documentación y Jefe de Importación listan por estado de documentación: ahí sí puede haber COMPLETADO en China.
-const barHiddenStatuses = computed(() => (props.role === ROLES.DOCUMENTACION || roleEsComoJefeImportacion(props.role) ? [] : ['COMPLETADO']))
+const barHiddenStatuses = computed(() => (props.role === ROLES.DOCUMENTACION || roleEsComoJefeImportacion(props.role) ? [] : ['COMPLETADO', 'CERRADO']))
 /** Organización admite un solo valor en el back: se queda con el último marcado. */
 function handleBarChange(key: string, values: string[]) {
   if (key === 'organizacion_id') return handleFilterChange(key, values.at(-1) ?? 'todos')
