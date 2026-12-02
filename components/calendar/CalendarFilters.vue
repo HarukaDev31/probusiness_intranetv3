@@ -46,6 +46,7 @@
         v-model:start="startDate"
         v-model:end="endDate"
         prefix="Fecha"
+        :is-default="esRangoPorDefecto"
         size="md"
         :disabled="disabled"
         @apply="emitFilters"
@@ -77,7 +78,9 @@ const props = withDefaults(defineProps<{
   filters: CalendarFilters
   getResponsableColor: (userId: number, nombre?: string | null) => string
   disabled?: boolean
-}>(), { disabled: false })
+  /** Rango que se aplica por defecto (mes visible de un miembro): no cuenta como búsqueda. */
+  defaultRange?: { start: string; end: string } | null
+}>(), { disabled: false, defaultRange: null })
 
 const emit = defineEmits<{
   (e: 'filter-change', filters: CalendarFilterChange): void
@@ -124,6 +127,11 @@ const onSingleResponsable = (option: { label: string; value: number | null } | u
   responsableIds.value = option?.value != null ? [option.value] : []
   emitFilters()
 }
+
+const esRangoPorDefecto = computed(() =>
+  !!props.defaultRange && !!startDate.value && !!endDate.value
+  && toIsoDate(startDate.value) === props.defaultRange.start && toIsoDate(endDate.value) === props.defaultRange.end
+)
 
 const emitFilters = () => {
   const payload: CalendarFilterChange = {
