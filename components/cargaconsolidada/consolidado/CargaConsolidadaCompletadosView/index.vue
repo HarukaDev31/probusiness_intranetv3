@@ -1,28 +1,6 @@
 <template>
-  <div class="">
-    <!-- Barra TC Yuan global (solo Coordinación) -->
-    <div v-if="role === ROLES.COORDINACION" class="mb-4 p-3 rounded-lg bg-gray-50 dark:bg-gray-800/50 flex flex-wrap items-center gap-3">
-      <label class="font-medium text-gray-700 dark:text-gray-300">TC Yuan (global):</label>
-      <UInput
-        v-model="tcYuanGlobal"
-        type="number"
-        step="0.000001"
-        min="0"
-        placeholder="Ej. 0.138"
-        class="w-32"
-      />
-      <UButton
-        color="primary"
-        size="sm"
-        :loading="savingTcYuan"
-        @click="handleSaveTcYuanGlobal"
-      >
-        Guardar
-      </UButton>
-    </div>
-
-   
-
+  <!-- CFG-26-0064: mismo formato que Abiertos (margen, cabecera codificada y barra de filtros); Almacén conserva su vista. -->
+  <div :class="isAlmacen ? '' : 'px-2 pt-4 md:px-6 md:pt-6'">
     <div v-if="isDesktop || role === ROLES.DOCUMENTACION || roleEsComoJefeImportacion(role) || role === ROLES.FINANZAS || isAlmacen">
       <DataTable
         title="Carga Consolidada Completada"
@@ -42,7 +20,7 @@
         :show-secondary-search="false"
         :show-filters="true"
         :prominent-toolbar="isAlmacen"
-        :full-width="isAlmacen"
+        :full-width="true"
         :keep-spanish-headers="isEncargadoChina"
         :filter-config="filterConfig"
         :filters-value="filters"
@@ -58,8 +36,9 @@
         @filter-change="handleFilterChange"
       >
         <!-- Almacén / Encargado China: barra de filtros de la maqueta (multi-selección con conteo). -->
-        <template v-if="isAlmacen" #filters>
+        <template #filters>
           <ConsolidadoFilterBar
+            v-if="isAlmacen"
             :title="isEncargadoChina ? 'Carga Consolidada Completada' : translateTableText('Carga Consolidada Completada', currentRole)"
             :search="search"
             :filters="filters"
@@ -75,11 +54,30 @@
             @change="handleFilterChange"
             @clear="clearBarFilters"
           />
-        </template>
-        <template #actions>
-          <template v-if="!isAlmacen && role === ROLES.COORDINACION">
-            <CreateConsolidadoModal @submit="handleCreateConsolidado" :id="currentConsolidado" />
-          </template>
+          <ConsolidadoFilterBar
+            v-else
+            title="Carga Consolidada Completada"
+            :search="search"
+            :filters="filters"
+            :facets="facets"
+            :total="totalRecords"
+            :overall="facetsTotal"
+            :english="false"
+            :keys="barKeys"
+            :extra-filters="barExtraFilters"
+            :hidden-statuses="barHiddenStatuses"
+            results-count
+            @search="handleSearch"
+            @change="handleBarChange"
+            @clear="clearBarFilters"
+          >
+            <template #header>
+              <ConsolidadoCodificadoHeader title="Carga Consolidada Completada">
+                <UButton icon="i-heroicons-arrow-up-tray" label="Exportar" color="neutral" variant="outline" class="h-11 px-4" :ui="{ leadingIcon: 'text-primary' }" @click="exportClientes" />
+                <CreateConsolidadoModal v-if="role === ROLES.COORDINACION" :id="currentConsolidado" @submit="handleCreateConsolidado" />
+              </ConsolidadoCodificadoHeader>
+            </template>
+          </ConsolidadoFilterBar>
         </template>
       </DataTable>
     </div>
@@ -140,8 +138,10 @@
 import { ref, h, resolveComponent, onMounted, onUnmounted, computed, toRef } from 'vue'
 import type { TableColumn } from '@nuxt/ui'
 import type { FilterConfig } from '~/types/data-table'
+import type { ContenedorFacetKey } from '~/types/cargaconsolidada/contenedor'
 import { useConsolidado } from '~/composables/cargaconsolidada/useConsolidado'
 import ConsolidadoFilterBar from '~/components/cargaconsolidada/consolidado/ConsolidadoFilterBar.vue'
+import ConsolidadoCodificadoHeader from '~/components/cargaconsolidada/consolidado/ConsolidadoCodificadoHeader.vue'
 import { translateTableText, usesEnglishTableHeaders } from '~/constants/table-headers-i18n'
 import { ConsolidadoService } from '~/services/cargaconsolidada/consolidadoService'
 import { ID_ORGANIZACION_ADMIN, ROLES, esOrganizacionSocio, roleEsComoJefeImportacion } from '~/constants/roles'
@@ -212,6 +212,32 @@ const {
   updateEstadoFinanzas,
 } = useConsolidado(toRef(props, 'role'))
 
+/** Barra de filtros (CFG-26-0064): Mes · Año · [País] · Estado, igual que Abiertos. */
+const barKeys = computed<ContenedorFacetKey[]>(() => {
+  const keys: ContenedorFacetKey[] = ['mes', 'anio']
+  if (paisOptions.value.length > 2) keys.push('id_pais')
+  // Socio (org ≠ 1) solo ve consolidados completados: el filtro de estado no aporta nada.
+  if (!isFinanzas.value && isOrgAdmin.value) keys.push('estado_china')
+  return keys
+})
+const barExtraFilters = computed(() => {
+  const extra: { key: string; label: string; options: { value: string; label: string }[] }[] = []
+  if (isFinanzas.value) {
+    extra.push({ key: 'estado_finanzas', label: 'Estado', options: FINANZAS_STATUS_OPTIONS.filter((o) => o.value !== 'todos').map((o) => ({ ...o })) })
+  }
+  if (isOrgAdmin.value && organizacionOptions.value.length > 2) {
+    extra.push({ key: 'organizacion_id', label: 'Organización', options: organizacionOptions.value.filter((o) => o.value !== 'todos') })
+  }
+  return extra
+})
+// Documentación y Jefe de Importación listan por estado de documentación: ahí el estado China puede variar.
+const barHiddenStatuses = computed(() => (props.role === ROLES.DOCUMENTACION || roleEsComoJefeImportacion(props.role) ? [] : ['PENDIENTE', 'RECIBIENDO']))
+/** Organización admite un solo valor en el back: se queda con el último marcado. */
+function handleBarChange(key: string, values: string[]) {
+  if (key === 'organizacion_id') return handleFilterChange(key, values.at(-1) ?? 'todos')
+  handleFilterChange(key, values)
+}
+
 /** «Clear» de la barra: quita búsqueda y filtros. */
 function clearBarFilters() {
   search.value = ''
@@ -258,29 +284,6 @@ const modal = overlay.create(CreateConsolidadoModal)
 const textModal = overlay.create(TextModal)
 const currentConsolidado = ref<number | null>(null)
 
-const tcYuanGlobal = ref<string | number>('')
-const savingTcYuan = ref(false)
-const fetchTcYuanGlobal = async () => {
-  if (props.role !== ROLES.COORDINACION) return
-  try {
-    const r = await ConsolidadoService.getTcYuanGlobal()
-    tcYuanGlobal.value = r.tc_yuan != null ? r.tc_yuan : ''
-  } catch (_) {
-    tcYuanGlobal.value = ''
-  }
-}
-const handleSaveTcYuanGlobal = async () => {
-  savingTcYuan.value = true
-  try {
-    const val = tcYuanGlobal.value !== '' && tcYuanGlobal.value != null ? Number(tcYuanGlobal.value) : null
-    await ConsolidadoService.updateTcYuanGlobal(val)
-    showSuccess('TC Yuan guardado', 'El tipo de cambio Yuan se ha actualizado correctamente.')
-  } catch (e: any) {
-    showError('Error al guardar TC Yuan', e?.message || 'No se pudo guardar.')
-  } finally {
-    savingTcYuan.value = false
-  }
-}
 
 const isDesktop = ref(false)
 let resizeRafId: number | null = null
@@ -298,7 +301,6 @@ const updateIsDesktop = () => {
 onMounted(() => {
   updateIsDesktop()
   window.addEventListener('resize', updateIsDesktop, { passive: true })
-  fetchTcYuanGlobal()
 })
 onUnmounted(() => {
   try {
