@@ -1,15 +1,15 @@
 <template>
   <section>
-    <div class="flex items-center justify-center gap-6 py-3 md:py-4">
-      <UButton v-if="showNav" icon="i-heroicons-chevron-left" color="neutral" variant="outline" size="sm" aria-label="Mes anterior" data-testid="calendar-prev" @click="emit('prev')" />
-      <h2 class="m-0 min-w-56 text-center text-xl font-bold uppercase tracking-wide text-gray-900 md:text-2xl dark:text-white">
+    <div class="flex items-center justify-center gap-5 pb-3.5">
+      <UButton v-if="showNav" icon="i-heroicons-chevron-left" color="neutral" variant="outline" class="size-[34px] justify-center rounded-lg" aria-label="Mes anterior" data-testid="calendar-prev" @click="emit('prev')" />
+      <h2 class="m-0 min-w-56 text-center text-lg font-extrabold uppercase tracking-wide text-gray-900 dark:text-white">
         {{ month.title }}
       </h2>
-      <UButton v-if="showNav" icon="i-heroicons-chevron-right" color="neutral" variant="outline" size="sm" aria-label="Mes siguiente" data-testid="calendar-next" @click="emit('next')" />
+      <UButton v-if="showNav" icon="i-heroicons-chevron-right" color="neutral" variant="outline" class="size-[34px] justify-center rounded-lg" aria-label="Mes siguiente" data-testid="calendar-next" @click="emit('next')" />
     </div>
 
-    <div class="grid grid-cols-7 border-b-2 border-gray-300 dark:border-gray-600 bg-gray-800 dark:bg-gray-900">
-      <div v-for="day in WEEK_DAYS_SHORT" :key="day" class="py-2.5 md:py-3 px-1 text-center text-xs md:text-sm font-bold text-white">
+    <div class="grid grid-cols-7 rounded-t-lg bg-[#1f2937] dark:bg-gray-900">
+      <div v-for="day in WEEK_DAYS_SHORT" :key="day" class="py-2.5 px-1 text-center text-xs font-bold text-white">
         <span class="hidden sm:inline">{{ day }}</span>
         <span class="sm:hidden">{{ day.charAt(0) }}</span>
       </div>
@@ -17,18 +17,18 @@
 
     <div v-for="(week, weekIndex) in month.weeks" :key="weekIndex" class="relative">
       <!-- Celdas: la altura crece con la cantidad de filas de eventos de la semana -->
-      <div class="grid grid-cols-7 border-r-2 border-gray-300 dark:border-gray-600">
+      <div class="grid grid-cols-7 border-l border-[#e6eaf0] dark:border-gray-700">
         <div
           v-for="cell in week.days"
           :key="cell.dateStr"
-          class="min-h-0 overflow-hidden transition-all duration-300 flex flex-col relative border-r-2 border-b-2 border-gray-300 dark:border-gray-600"
+          class="min-h-0 overflow-hidden transition-all duration-300 flex flex-col relative border-r border-b border-[#e6eaf0] dark:border-gray-700"
           :style="{ minHeight: `calc(3rem + ${Math.max(1, week.eventRows.length) * 3.25}rem)` }"
           :class="[cellClass(cell), reorderingDate === cell.dateStr ? 'ring-2 ring-inset ring-primary-400 dark:ring-primary-500 bg-primary-50/50 dark:bg-primary-900/20' : '']"
           @click="cell.isCurrentMonth && emit('day-click', cell)"
         >
           <div class="p-2 md:p-2.5 relative flex items-center gap-1">
             <span
-              class="text-sm font-medium"
+              class="text-[11px] font-semibold"
               :class="{
                 'text-gray-900 dark:text-white': cell.isCurrentMonth && !cell.isToday,
                 'text-primary-600 dark:text-primary-400 font-bold': cell.isCurrentMonth && cell.isToday,
@@ -119,7 +119,7 @@ const COLUMN_WIDTH = 100 / 7
 
 const cellClass = (cell: CalendarDayCell): string => {
   if (!cell.isCurrentMonth) return 'bg-gray-50/80 dark:bg-gray-800/50 pointer-events-none'
-  if (cell.isWeekend) return 'cursor-pointer hover:bg-gray-50/50 dark:hover:bg-gray-700/30 bg-gray-100 dark:bg-gray-800/70'
+  if (cell.isWeekend) return 'cursor-pointer hover:bg-gray-50/50 dark:hover:bg-gray-700/30 bg-[#f6f7fa] dark:bg-gray-800/70'
   return `cursor-pointer hover:bg-gray-50/50 dark:hover:bg-gray-700/30 bg-white dark:bg-gray-800${cell.isToday ? ' bg-blue-50 dark:bg-blue-900/10' : ''}`
 }
 
