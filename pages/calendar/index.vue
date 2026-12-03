@@ -1,7 +1,9 @@
 <template>
-  <div class="flex flex-col h-full min-h-0">
+  <!-- CFG-26-0065: toda la página hace scroll (como el prototipo) para que la tarjeta del calendario crezca con sus semanas. -->
+  <div class="h-full min-h-0 overflow-auto" data-testid="calendar-pagina">
+  <div class="mx-auto flex w-full max-w-[1500px] flex-col px-4 pb-10 pt-6 md:px-8">
     <!-- CFG-26-0065: cabecera codificada (Calendario Operativo) y barra de filtros como el prototipo, para todos los que acceden. -->
-    <div class="flex shrink-0 flex-col gap-5 px-4 pt-6 md:px-8">
+    <div class="flex flex-col gap-[18px]">
       <div class="flex flex-wrap items-start justify-between gap-4" data-testid="calendar-cabecera">
         <div class="flex min-w-0 flex-col gap-1">
           <h1 class="m-0 flex items-center gap-3 text-2xl font-semibold leading-tight text-[#17233a] md:text-3xl dark:text-white">
@@ -33,10 +35,10 @@
         />
       </div>
 
-      <div class="flex flex-wrap items-center gap-2 rounded-2xl border border-gray-200/80 bg-white p-2.5 shadow-sm md:gap-3 dark:border-gray-700 dark:bg-gray-800" data-testid="calendar-barra-filtros">
-        <span class="inline-flex h-10 items-center gap-2 rounded-lg bg-orange-50 px-3.5 text-sm font-semibold text-primary dark:bg-primary/15">
+      <div class="flex flex-wrap items-center gap-2.5 rounded-[14px] border border-[#dde2ea] bg-white px-4 py-3 dark:border-gray-700 dark:bg-gray-800" data-testid="calendar-barra-filtros">
+        <span class="inline-flex h-10 items-center gap-2 rounded-[10px] bg-[#fff1e8] px-3.5 text-sm font-bold text-[#c2410c] dark:bg-primary/15">
           <UIcon name="i-heroicons-funnel" class="size-4" />Filtros
-          <span v-if="filtrosActivos" class="inline-flex size-5 items-center justify-center rounded-full bg-primary text-xs font-bold text-white">{{ filtrosActivos }}</span>
+          <span v-if="filtrosActivos" class="inline-flex size-5 items-center justify-center rounded-full bg-[#c2410c] text-xs font-bold text-white">{{ filtrosActivos }}</span>
         </span>
         <CalendarFilters
           :responsables="responsablesForFilter"
@@ -50,24 +52,38 @@
           :disabled="!hasLoadedInitially"
           @filter-change="onFilterChange"
         />
-        <span class="ml-auto whitespace-nowrap pr-2 text-sm text-muted" aria-live="polite">
-          <b class="text-highlighted">{{ visibleEvents.length }}</b> {{ visibleEvents.length === 1 ? 'actividad' : 'actividades' }}
-        </span>
+        <div class="ml-auto flex items-center gap-2.5">
+          <template v-if="filtrosActivos">
+            <span class="h-6 w-px bg-[#dde2ea] dark:bg-gray-600" aria-hidden="true" />
+            <button
+              type="button"
+              class="inline-flex h-8 items-center gap-1 rounded-lg px-2 text-[13px] font-semibold text-[#c2410c] hover:bg-[#fff1e8] disabled:opacity-50 dark:text-primary dark:hover:bg-primary/15"
+              :disabled="!hasLoadedInitially || loading"
+              data-testid="calendar-limpiar-filtros"
+              @click="limpiarFiltros"
+            >
+              <UIcon name="i-heroicons-x-mark" class="size-4" />Limpiar
+            </button>
+          </template>
+          <span class="whitespace-nowrap text-[13px] text-muted" aria-live="polite" data-testid="calendar-contador">
+            <b class="text-highlighted">{{ visibleEvents.length }}</b> {{ visibleEvents.length === 1 ? 'actividad' : 'actividades' }}
+          </span>
+        </div>
       </div>
     </div>
 
-    <div class="relative min-h-0 flex-1 overflow-auto px-4 py-4 md:px-8">
+    <div class="relative mt-3">
       <div v-if="error && !loading" class="text-center py-12">
         <p class="text-red-500">{{ error }}</p>
         <UButton label="Reintentar" class="mt-4" @click="loadEvents(true)" />
       </div>
 
-      <div class="relative h-full rounded-2xl border border-gray-200/80 bg-white px-3 shadow-sm md:px-4 dark:border-gray-700 dark:bg-gray-800">
-        <div v-if="loading" class="absolute inset-0 z-20 bg-white dark:bg-gray-900">
+      <div class="relative rounded-[14px] border border-[#dde2ea] bg-white px-3 pb-2.5 pt-4 md:px-4 dark:border-gray-700 dark:bg-gray-800" data-testid="calendar-tarjeta">
+        <div v-if="loading" class="absolute inset-0 z-20 rounded-[14px] bg-white dark:bg-gray-900">
           <CalendarSkeleton />
         </div>
         <Transition name="slide-fade" mode="out-in">
-          <div v-show="!loading" :key="months.map(m => m.key).join('|')" class="pb-4">
+          <div v-show="!loading" :key="months.map(m => m.key).join('|')">
             <CalendarMonthGrid
               v-for="(month, index) in months"
               :key="month.key"
@@ -90,10 +106,18 @@
               @prev="goMonth(-1)"
               @next="goMonth(1)"
             />
+            <!-- Leyenda de responsables (el color de la actividad es el de su responsable) -->
+            <div v-if="responsablesLeyenda.length" class="flex flex-wrap items-center gap-4 px-1 pb-0.5 pt-2.5 text-xs text-muted" data-testid="calendar-leyenda">
+              <span>Responsables:</span>
+              <span v-for="r in responsablesLeyenda" :key="r.id" class="inline-flex items-center gap-1.5">
+                <span class="size-2.5 rounded-full" :style="{ background: getResponsableColor(r.id, r.nombre) }" />{{ r.id === currentUserId ? 'Yo' : r.nombre }}
+              </span>
+            </div>
           </div>
         </Transition>
       </div>
     </div>
+  </div>
   </div>
 </template>
 
@@ -113,6 +137,7 @@ import CalendarHeaderActions from '~/components/calendar/CalendarHeaderActions.v
 import CalendarSkeleton from '~/components/calendar/CalendarSkeleton.vue'
 import CalendarMonthGrid from '~/components/calendar/month/CalendarMonthGrid.vue'
 import { RESPONSABLES_OCULTOS_FILTRO } from '~/constants/calendar'
+import { getEventResponsables } from '~/utils/calendar/events'
 
 const {
   visibleEvents,
@@ -274,6 +299,25 @@ const onRoleGroupChange = async (roleGroupId: number) => {
   applyMemberDefaults()
   await loadEvents(true)
 }
+
+/** «× Limpiar» de la barra: vuelve a los filtros por defecto (el jefe ve todo; un miembro, lo suyo del mes visible). */
+const limpiarFiltros = async () => {
+  clearFilters()
+  applyMemberDefaults()
+  updateUrl()
+  await loadEvents(true)
+}
+
+/** Responsables que aparecen en la leyenda: los que tienen actividades visibles (si no hay, los del filtro). */
+const responsablesLeyenda = computed(() => {
+  const vistos = new Map<number, { id: number; nombre: string }>()
+  for (const e of visibleEvents.value) {
+    for (const r of getEventResponsables(e)) {
+      if (!vistos.has(r.id) && !esResponsableOculto(r)) vistos.set(r.id, { id: r.id, nombre: r.nombre })
+    }
+  }
+  return vistos.size ? [...vistos.values()] : responsablesForFilter.value
+})
 
 /** Un miembro ve por defecto solo sus actividades del mes visible. */
 const applyMemberDefaults = () => {
