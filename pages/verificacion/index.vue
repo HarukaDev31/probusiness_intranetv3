@@ -521,15 +521,23 @@ const boletinColumns = computed<TableColumn<BoletinQuimicoRow>[]>(() => [
 // Configuración de filtros para consolidado
 // Opciones de cargas derivadas de los datos (únicas y ordenadas de menor a mayor)
 const cargasOptions = computed(() => {
-  const values = (consolidadoData.value || []).map((it: any) => it.carga).filter((v: any) => v !== undefined && v !== null && String(v).trim() !== '')
-  const unique = Array.from(new Set(values.map((v: any) => String(v))))
-  unique.sort((a: string, b: string) => {
-    const na = Number(a)
-    const nb = Number(b)
-    if (!isNaN(na) && !isNaN(nb)) return na - nb
-    return a.localeCompare(b, undefined, { numeric: true })
+  const byId = new Map<string, { value: string; label: string }>()
+  for (const it of (consolidadoData.value || []) as any[]) {
+    const value = it.id_consolidado ?? it.carga
+    if (value === undefined || value === null || String(value).trim() === '') continue
+    const key = String(value)
+    if (byId.has(key)) continue
+    const label = it.carga_display || (it.parte ? `#${it.carga}${it.parte}` : `#${it.carga}`)
+    byId.set(key, { value: key, label })
+  }
+  const unique = Array.from(byId.values())
+  unique.sort((a, b) => {
+    const na = Number(a.label.replace(/[^0-9]/g, ''))
+    const nb = Number(b.label.replace(/[^0-9]/g, ''))
+    if (!isNaN(na) && !isNaN(nb) && na !== nb) return na - nb
+    return a.label.localeCompare(b.label, undefined, { numeric: true })
   })
-  return [{ value: 'todos', label: 'Todas las cargas' }, ...unique.map((v: string) => ({ value: String(v), label: `#${v}` }))]
+  return [{ value: 'todos', label: 'Todas las cargas' }, ...unique]
 })
 
 
@@ -603,15 +611,23 @@ const cargasOptionsDelivery = computed(() => {
   }
 
   // Fallback: derivar de los datos si no hay cargas_disponibles
-  const values = (deliveryData.value || []).map((it: any) => it.carga).filter((v: any) => v !== undefined && v !== null && String(v).trim() !== '')
-  const unique = Array.from(new Set(values.map((v: any) => String(v))))
-  unique.sort((a: string, b: string) => {
-    const na = Number(a)
-    const nb = Number(b)
-    if (!isNaN(na) && !isNaN(nb)) return na - nb
-    return a.localeCompare(b, undefined, { numeric: true })
+  const byId = new Map<string, { value: string; label: string }>()
+  for (const it of (deliveryData.value || []) as any[]) {
+    const value = it.id_contenedor ?? it.id_consolidado ?? it.carga
+    if (value === undefined || value === null || String(value).trim() === '') continue
+    const key = String(value)
+    if (byId.has(key)) continue
+    const label = it.carga_display || (it.parte ? `#${it.carga}${it.parte}` : `#${it.carga}`)
+    byId.set(key, { value: key, label })
+  }
+  const unique = Array.from(byId.values())
+  unique.sort((a, b) => {
+    const na = Number(a.label.replace(/[^0-9]/g, ''))
+    const nb = Number(b.label.replace(/[^0-9]/g, ''))
+    if (!isNaN(na) && !isNaN(nb) && na !== nb) return na - nb
+    return a.label.localeCompare(b.label, undefined, { numeric: true })
   })
-  return [{ value: 'todos', label: 'Todas las cargas' }, ...unique.map((v: string) => ({ value: String(v), label: `#${v}` }))]
+  return [{ value: 'todos', label: 'Todas las cargas' }, ...unique]
 })
 
 const filterConfigDelivery = computed(() => [
