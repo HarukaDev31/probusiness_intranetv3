@@ -40,16 +40,6 @@ export const useEntrega = () => {
   }
   const delivery = ref<DeliveryRow[]>([])
   const cargasDisponiblesDelivery = ref<any[]>([])
-  // Una sola opción por etiqueta visible: el mismo #carga-año puede repetirse entre empresas.
-  const dedupeCargasPorLabel = (list: any[]) => {
-    const seen = new Set<string>()
-    return (list || []).filter((c: any) => {
-      const label = String(c?.label ?? '')
-      if (!label || seen.has(label)) return false
-      seen.add(label)
-      return true
-    })
-  }
   const totalesDelivery = ref<{ label: string; value: string; icon?: string }[]>([])
 
   const loading = ref(false)
@@ -904,7 +894,7 @@ export const useEntrega = () => {
         delivery.value = (dataBlock?.data ?? dataBlock ?? [])
         // Guardar cargas_disponibles si vienen en la respuesta (está en la raíz)
         if ((response as any).cargas_disponibles) {
-          cargasDisponiblesDelivery.value = dedupeCargasPorLabel((response as any).cargas_disponibles)
+          cargasDisponiblesDelivery.value = (response as any).cargas_disponibles
         }
         if ((response as any).pagination) {
           pagination.value = (response as any).pagination
@@ -946,7 +936,7 @@ export const useEntrega = () => {
         delivery.value = responseData.data.data || responseData.data
         // Guardar cargas_disponibles si vienen en la respuesta (está en la raíz)
         if (responseData.cargas_disponibles) {
-          cargasDisponiblesDelivery.value = dedupeCargasPorLabel(responseData.cargas_disponibles)
+          cargasDisponiblesDelivery.value = responseData.cargas_disponibles
         }
         totalesDelivery.value = responseData.headers ?? []
         pagination.value = responseData.pagination || {

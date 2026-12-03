@@ -521,16 +521,16 @@ const boletinColumns = computed<TableColumn<BoletinQuimicoRow>[]>(() => [
 // Configuración de filtros para consolidado
 // Opciones de cargas derivadas de los datos (únicas y ordenadas de menor a mayor)
 const cargasOptions = computed(() => {
-  const byLabel = new Map<string, { value: string; label: string }>()
+  const byId = new Map<string, { value: string; label: string }>()
   for (const it of (consolidadoData.value || []) as any[]) {
     const value = it.id_consolidado ?? it.carga
     if (value === undefined || value === null || String(value).trim() === '') continue
-    // Se agrupa por etiqueta visible: el mismo #carga-año puede existir en más de una empresa.
+    const key = String(value)
+    if (byId.has(key)) continue
     const label = it.carga_display || (it.parte ? `#${it.carga}${it.parte}` : `#${it.carga}`)
-    if (byLabel.has(label)) continue
-    byLabel.set(label, { value: String(value), label })
+    byId.set(key, { value: key, label })
   }
-  const unique = Array.from(byLabel.values())
+  const unique = Array.from(byId.values())
   unique.sort((a, b) => {
     const na = Number(a.label.replace(/[^0-9]/g, ''))
     const nb = Number(b.label.replace(/[^0-9]/g, ''))
@@ -611,16 +611,16 @@ const cargasOptionsDelivery = computed(() => {
   }
 
   // Fallback: derivar de los datos si no hay cargas_disponibles
-  const byLabel = new Map<string, { value: string; label: string }>()
+  const byId = new Map<string, { value: string; label: string }>()
   for (const it of (deliveryData.value || []) as any[]) {
     const value = it.id_contenedor ?? it.id_consolidado ?? it.carga
     if (value === undefined || value === null || String(value).trim() === '') continue
-    // Se agrupa por etiqueta visible: el mismo #carga-año puede existir en más de una empresa.
+    const key = String(value)
+    if (byId.has(key)) continue
     const label = it.carga_display || (it.parte ? `#${it.carga}${it.parte}` : `#${it.carga}`)
-    if (byLabel.has(label)) continue
-    byLabel.set(label, { value: String(value), label })
+    byId.set(key, { value: key, label })
   }
-  const unique = Array.from(byLabel.values())
+  const unique = Array.from(byId.values())
   unique.sort((a, b) => {
     const na = Number(a.label.replace(/[^0-9]/g, ''))
     const nb = Number(b.label.replace(/[^0-9]/g, ''))
