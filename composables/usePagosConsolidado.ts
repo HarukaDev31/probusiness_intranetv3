@@ -117,12 +117,20 @@ export const useConsolidado = () => {
 
       // Populate cargasDisponibles from response (backend envía label en formato "#carga -año")
       const apiCargas = (response as any)?.cargas_disponibles ?? (response as any)?.filters?.cargas ?? []
+      // Una sola opción por etiqueta visible: el mismo #carga-año puede repetirse entre empresas.
+      const seenLabels = new Set<string>()
       cargasDisponibles.value = [
         { value: 'todos', label: 'Todas las cargas' },
-        ...apiCargas.map((c: any) => ({
-          value: String(c.value ?? c.carga ?? c.ID),
-          label: c.label || `#${String(c.carga ?? c.value ?? c.ID)}`
-        }))
+        ...apiCargas
+          .map((c: any) => ({
+            value: String(c.value ?? c.carga ?? c.ID),
+            label: c.label || `#${String(c.carga ?? c.value ?? c.ID)}`
+          }))
+          .filter((c: { label: string }) => {
+            if (!c.label || seenLabels.has(c.label)) return false
+            seenLabels.add(c.label)
+            return true
+          })
       ]
     } catch (err) {
       error.value = err instanceof Error ? err.message : 'Error desconocido'
