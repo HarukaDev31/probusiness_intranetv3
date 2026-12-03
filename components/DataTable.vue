@@ -73,6 +73,9 @@
           <template v-if="$slots['back-extra']" #back-extra>
             <slot name="back-extra" />
           </template>
+          <template v-if="$slots['title-below']" #subtitle>
+            <slot name="title-below" />
+          </template>
         </PageHeader>
 
         <!-- Headers (showHeaders): desactivados temporalmente -->

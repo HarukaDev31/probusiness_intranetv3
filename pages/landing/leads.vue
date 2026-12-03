@@ -1,21 +1,7 @@
 <template>
   <div class="landing-leads-wide-table p-6">
-    <div>
-      <div
-        class="inline-flex flex-wrap items-center gap-x-2 gap-y-1 py-1 font-mono text-xs text-gray-600 dark:text-gray-300"
-        data-testid="leads-codigo-documento"
-      >
-        <UIcon name="i-heroicons-document-text" class="h-3.5 w-3.5" />
-        <span class="font-semibold text-gray-800 dark:text-gray-100">PB-SGC-MKT-PRO-01-F01</span>
-        <span class="text-gray-300 dark:text-gray-600">|</span>
-        <span>Versión: 01</span>
-        <span class="text-gray-300 dark:text-gray-600">|</span>
-        <span>27/10/2026</span>
-      </div>
-    </div>
     <DataTable
       :title="tableTitle"
-      subtitle="Leads privados captados en landings"
       icon="i-heroicons-user-group"
       variant="v3"
       :fill-viewport="false"
@@ -39,6 +25,21 @@
       @items-per-page-change="handleItemsPerPageChange"
       @export="handleExport"
     >
+      <!-- CFG-26-0055: la codificación va debajo del título (sin subtítulo), como la propuesta. -->
+      <template #title-below>
+        <div
+          class="inline-flex flex-wrap items-center gap-x-2 gap-y-1 font-mono text-xs text-gray-600 dark:text-gray-300"
+          data-testid="leads-codigo-documento"
+        >
+          <UIcon name="i-heroicons-document-text" class="h-3.5 w-3.5" />
+          <span class="font-semibold text-gray-800 dark:text-gray-100">PB-SGC-MKT-PRO-01-F01</span>
+          <span class="text-gray-300 dark:text-gray-600">|</span>
+          <span>Versión: 01</span>
+          <span class="text-gray-300 dark:text-gray-600">|</span>
+          <span>27/10/2026</span>
+        </div>
+      </template>
+
       <template #body-top>
         <div class="flex w-full flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <UTabs v-model="activeTab" :items="tabs" :content="false" variant="link" :ui="DATA_TABLE_V3_TABS_UI" />
