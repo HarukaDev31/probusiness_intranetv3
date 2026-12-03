@@ -19,7 +19,7 @@
           <slot name="back-extra" />
         </div>
       </div>
-      <div v-if="title || subtitle || $slots['actions']" class="flex items-center flex-1" :class="classAdd">
+      <div v-if="title || subtitle || $slots['actions'] || $slots['subtitle']" class="flex items-center flex-1" :class="classAdd">
         <div class="flex flex-row items-center gap-4">
           <div>
             <h1 class="mt-1 text-base md:text-xl lg:text-2xl font-semibold text-gray-900 dark:text-white flex items-center">
@@ -27,6 +27,10 @@
               {{ title }}
             </h1>
             <p v-if="subtitle" class="mt-1 text-sm text-gray-600 dark:text-gray-300" :class="{ 'pl-9': icon && alignSubtitle }">{{ subtitle }}</p>
+            <!-- Contenido libre debajo del título (p. ej. la codificación del documento). -->
+            <div v-if="$slots['subtitle']" class="mt-1.5">
+              <slot name="subtitle" />
+            </div>
           </div>
         
         </div>
