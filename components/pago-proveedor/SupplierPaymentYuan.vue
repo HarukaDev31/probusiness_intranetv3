@@ -93,7 +93,7 @@ import YuanRequestDrawer from '~/components/pago-proveedor/YuanRequestDrawer.vue
 import YuanRequestForm from '~/components/pago-proveedor/YuanRequestForm.vue'
 import { useSupplierPaymentYuan } from '~/composables/pago-proveedor/useSupplierPaymentYuan'
 import { YUAN_STATUS } from '~/constants/supplierPayment'
-import type { SupplierPaymentYuanRequest } from '~/types/pago-proveedor'
+import type { SupplierPaymentYuan, SupplierPaymentYuanRequest } from '~/types/pago-proveedor'
 import { UBadge, UButton } from '#components'
 
 const {
@@ -141,6 +141,14 @@ function differenceColor(row: SupplierPaymentYuanRequest): string {
   return row.difference < 0 ? 'text-error' : 'text-success'
 }
 
+/** En Pendiente/Observado va el total que falta del proveedor; en Pagado, el total pagado. */
+function providerAmount(provider: SupplierPaymentYuan): number {
+  if (provider.status !== YUAN_STATUS.PAID && typeof provider.pending_yuan === 'number' && provider.pending_yuan > 0) {
+    return provider.pending_yuan
+  }
+  return provider.payment_total_yuan ?? provider.yuan_amount
+}
+
 /** Los cinco montos van a la derecha, igual que el título de la columna. */
 const moneyColumn = { th: 'text-right', td: 'text-right' }
 
@@ -172,11 +180,13 @@ const columns: TableColumn<SupplierPaymentYuanRequest>[] = [
   }, [
     h('div', { class: 'flex min-w-0 flex-col' }, [
       h('span', { class: 'font-bold text-highlighted' }, provider.supplier_code || 'Sin código'),
-      h('span', { class: 'truncate text-xs text-muted' }, provider.supplier_name || '—')
+      h('span', { class: 'truncate text-xs text-muted' }, provider.supplier_name || '—'),
+      // El nombre del proveedor solo no alcanza: se muestra también el cliente del socio.
+      h('span', { class: 'truncate text-xs text-muted', title: provider.client || undefined }, `Cliente del socio: ${provider.client || '—'}`)
     ]),
     h('div', { class: 'flex flex-col items-end gap-0.5' }, [
       h(UBadge, { color: statusColor(provider.status), variant: 'soft', label: provider.status_label }),
-      h('span', { class: 'text-xs text-toned whitespace-nowrap' }, rmb(provider.yuan_amount))
+      h('span', { class: 'text-xs text-toned whitespace-nowrap' }, rmb(providerAmount(provider)))
     ])
   ]))) },
   { accessorKey: 'usd_total', header: 'Monto USD', meta: { class: moneyColumn }, cell: ({ row }) => stacked(usd(row.original.usd_total), `${rmb(row.original.yuan_total)} · TC ${row.original.exchange_rate}`, 'font-semibold') },
