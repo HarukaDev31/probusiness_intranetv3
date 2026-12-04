@@ -689,6 +689,12 @@ export interface SupplierPaymentYuan {
   paid_on: string | null
   current_payment: number
   supplier_payments: number
+  /** Pago en gestión: porcentaje del pago actual y total del proveedor (fraccionado 30 / 70). */
+  payment_percentage?: number | null
+  payment_percentages?: number[]
+  payment_total_yuan?: number | null
+  /** RMB que aún falta pagar del proveedor, contando los pagos o cuotas pendientes. */
+  pending_yuan?: number | null
   can_register: boolean
   can_observe: boolean
   can_undo: boolean
