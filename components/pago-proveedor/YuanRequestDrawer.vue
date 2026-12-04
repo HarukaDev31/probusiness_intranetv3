@@ -36,16 +36,17 @@
               <span>T. producto: <strong>{{ provider.product || '—' }}</strong></span>
               <span>Vendedor: <strong>{{ provider.seller_name || '—' }}</strong></span>
               <span v-if="provider.consolidation">Consolidado: <strong>{{ provider.consolidation }}</strong></span>
+              <span>Modalidad de pago al proveedor: <strong>{{ modalityLabel(provider) }}</strong></span>
             </div>
             <UBadge :color="statusColor(provider.status)" variant="soft" :label="provider.status_label" class="shrink-0" />
           </div>
 
           <div class="grid grid-cols-2 gap-3">
             <div class="flex flex-col">
-              <span class="text-xs text-muted">A PAGAR</span>
+              <span class="text-xs text-muted">A PAGAR<template v-if="provider.supplier_payments > 1"> · PAGO {{ provider.current_payment }} DE {{ provider.supplier_payments }}<template v-if="paymentPercentage(provider) !== null"> ({{ paymentPercentage(provider) }}%)</template></template></span>
               <span class="text-lg font-bold text-highlighted">{{ rmb(provider.yuan_amount) }}</span>
               <span class="text-xs text-muted">≈ {{ usd(provider.usd_amount) }}</span>
-              <span v-if="provider.supplier_payments > 1" class="text-xs text-muted">Pago {{ provider.current_payment }} de {{ provider.supplier_payments }}</span>
+              <span v-if="provider.supplier_payments > 1" class="text-xs text-muted">Total: {{ rmb(providerTotalYuan(provider)) }}</span>
             </div>
             <div class="flex min-w-0 flex-col gap-1">
               <span class="text-xs text-muted">PROFORMA / PI</span>
@@ -74,7 +75,7 @@
           <template v-if="provider.status === YUAN_STATUS.PENDING">
             <div v-if="activeId !== provider.provider_id" class="flex gap-2">
               <UButton color="neutral" variant="outline" @click="startObserve(provider)">Observar</UButton>
-              <UButton color="primary" @click="startPay(provider)">Registrar pago</UButton>
+              <UButton color="primary" @click="startPay(provider)">Registrar pago{{ provider.supplier_payments > 1 ? ` ${provider.current_payment} de ${provider.supplier_payments}` : '' }}</UButton>
             </div>
             <template v-else-if="mode === 'observe'">
               <UFormField :label="`¿Qué debe corregir ${provider.manual ? 'el socio' : 'Ventas'}?`">
@@ -264,6 +265,21 @@ const balanceLabel = computed(() => {
 function statusColor(status: string): 'primary' | 'error' | 'success' {
   if (status === YUAN_STATUS.PAID) return 'success'
   return status === YUAN_STATUS.OBSERVED ? 'error' : 'primary'
+}
+
+/** Modalidad de pago al proveedor (no la del abono del cliente): Total o Fraccionado 50 % - 50 %. */
+function modalityLabel(provider: SupplierPaymentYuan): string {
+  if (provider.supplier_payments <= 1) return 'Total'
+  const percentages = (provider.payment_percentages || []).filter((value) => typeof value === 'number')
+  return percentages.length ? `Fraccionado ${percentages.map((value) => `${value}%`).join(' - ')}` : 'Fraccionado'
+}
+
+function paymentPercentage(provider: SupplierPaymentYuan): number | null {
+  return typeof provider.payment_percentage === 'number' ? provider.payment_percentage : null
+}
+
+function providerTotalYuan(provider: SupplierPaymentYuan): number {
+  return provider.payment_total_yuan ?? provider.yuan_amount
 }
 
 function cancel() {
