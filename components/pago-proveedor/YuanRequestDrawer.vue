@@ -31,12 +31,12 @@
           <div class="flex items-start justify-between gap-3">
             <div class="flex min-w-0 flex-col gap-0.5 text-sm text-toned">
               <span class="text-base font-semibold text-highlighted">{{ provider.supplier_code || 'Sin código' }}<template v-if="provider.supplier_name"> · {{ provider.supplier_name }}</template></span>
-              <span>WeChat ID: <strong>{{ provider.wechat || '—' }}</strong></span>
               <span>Cliente del socio: <strong>{{ provider.client || '—' }}</strong></span>
+              <span v-if="provider.consolidation">Consolidado: <strong>{{ provider.consolidation }}</strong></span>
               <span>T. producto: <strong>{{ provider.product || '—' }}</strong></span>
               <span>Vendedor: <strong>{{ provider.seller_name || '—' }}</strong></span>
-              <span v-if="provider.consolidation">Consolidado: <strong>{{ provider.consolidation }}</strong></span>
-              <span>Modalidad de pago al proveedor: <strong>{{ modalityLabel(provider) }}</strong></span>
+              <span>WeChat ID: <strong>{{ provider.wechat || '—' }}</strong></span>
+              <span>Modalidad: <strong>{{ modalityLabel(provider) }}</strong></span>
             </div>
             <UBadge :color="statusColor(provider.status)" variant="soft" :label="provider.status_label" class="shrink-0" />
           </div>

@@ -180,9 +180,10 @@ const columns: TableColumn<SupplierPaymentYuanRequest>[] = [
   }, [
     h('div', { class: 'flex min-w-0 flex-col' }, [
       h('span', { class: 'font-bold text-highlighted' }, provider.supplier_code || 'Sin código'),
-      h('span', { class: 'truncate text-xs text-muted' }, provider.supplier_name || '—'),
-      // El nombre del proveedor solo no alcanza: se muestra también el cliente del socio.
-      h('span', { class: 'truncate text-xs text-muted', title: provider.client || undefined }, `Cliente del socio: ${provider.client || '—'}`)
+      // Debajo del código va solo el cliente del socio; sin línea de proveedor ni guiones.
+      provider.client
+        ? h('span', { class: 'truncate text-xs text-muted', title: provider.client }, `Cliente del socio: ${provider.client}`)
+        : null
     ]),
     h('div', { class: 'flex flex-col items-end gap-0.5' }, [
       h(UBadge, { color: statusColor(provider.status), variant: 'soft', label: provider.status_label }),
