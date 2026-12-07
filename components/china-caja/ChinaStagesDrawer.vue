@@ -134,7 +134,7 @@ import type { ChinaContainer, ChinaContainerData, ChinaContainerOptions, ChinaCo
 interface Field { key: string; label: string; type?: string; placeholder?: string; items?: Array<string | { label: string; value: string }>; maxlength?: number; createPlaceholder?: string }
 
 const NEW = '__new'
-const TEXT_KEYS: Array<keyof ChinaContainerData> = ['filling_on', 'sailing_on', 'arrival_on', 'shipping_line', 'destination_port', 'free_days', 'container_type', 'shipper', 'bl_consignee', 'bl_description', 'bl_number']
+const TEXT_KEYS: Array<keyof ChinaContainerData> = ['filling_on', 'sailing_on', 'arrival_on', 'shipping_line', 'free_days', 'container_type', 'shipper', 'bl_consignee', 'bl_description', 'bl_number']
 
 const props = defineProps<{ container: ChinaContainer | null; options: ChinaContainerOptions; stage?: number | null }>()
 const emit = defineEmits<{ close: []; save: [id: number, values: ChinaContainerValues] }>()
@@ -159,7 +159,6 @@ const reservation = computed<Field[]>(() => [
   { key: 'sailing_on', label: 'Fecha de zarpe', type: 'date' },
   { key: 'arrival_on', label: 'Fecha de llegada', type: 'date' },
   { key: 'shipping_line', label: 'Línea naviera', items: creatable(props.options.lines, '+ Crear línea naviera'), maxlength: 100, createPlaceholder: 'Nombre de la línea' },
-  { key: 'destination_port', label: 'Puerto destino', type: 'text', placeholder: 'ej. Callao' },
   { key: 'free_days', label: 'Sobrestadía', type: 'text', placeholder: 'ej. 21 días libres' }
 ])
 const listPath = computed(() => `/cargaconsolidada/${props.container?.closed ? 'completados' : 'abiertos'}`)
