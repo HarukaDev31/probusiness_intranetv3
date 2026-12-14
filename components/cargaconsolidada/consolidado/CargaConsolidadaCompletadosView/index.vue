@@ -54,6 +54,24 @@
             @change="handleFilterChange"
             @clear="clearBarFilters"
           />
+          <!-- PRY-26-0005 (obs. Armando): Completado y Cerrado con su cantidad; el segundo clic quita el filtro. -->
+          <div v-if="isEncargadoChina" class="flex flex-col gap-2 px-1 pb-3">
+            <p class="text-sm text-muted">COMPLETADO: China ya cerró el consolidado. CERRADO: las 3 etapas quedaron listas.</p>
+            <div class="flex flex-wrap gap-2">
+              <button
+                v-for="item in estadoIndicadores"
+                :key="item.value"
+                type="button"
+                class="inline-flex items-center gap-2 rounded-full px-3.5 py-1.5 text-sm font-semibold text-white"
+                :class="[item.tone, estadoActivo(item.value) ? 'ring-2 ring-offset-2 ring-primary' : 'opacity-90']"
+                :aria-pressed="estadoActivo(item.value)"
+                @click="toggleEstado(item.value)"
+              >
+                {{ item.label }}
+                <span class="rounded-full bg-white/20 px-2 py-0.5 text-xs">{{ item.count }}</span>
+              </button>
+            </div>
+          </div>
           <ConsolidadoFilterBar
             v-else
             title="Carga Consolidada Completada"
@@ -242,6 +260,24 @@ function handleBarChange(key: string, values: string[]) {
 function clearBarFilters() {
   search.value = ''
   clearFilters()
+}
+
+const estadoIndicadores = computed(() => {
+  const conteo = Object.fromEntries((facets.value?.estado_china ?? []).map((item) => [item.value, item.count]))
+  return [
+    { value: 'COMPLETADO', label: 'Completado', count: conteo.COMPLETADO ?? 0, tone: 'bg-green-500' },
+    { value: 'CERRADO', label: 'Cerrado', count: conteo.CERRADO ?? 0, tone: 'bg-green-700' },
+  ]
+})
+
+function estadoActivo(estado: string) {
+  const actual = filters.value.estado_china
+  if (Array.isArray(actual)) return actual.length === 1 && String(actual[0]).toUpperCase() === estado
+  return String(actual || '').toUpperCase() === estado
+}
+
+function toggleEstado(estado: string) {
+  handleFilterChange('estado_china', estadoActivo(estado) ? 'todos' : estado)
 }
 
 const flagUrlFromPais = (pais?: { Nu_Codigo_Sunat_ISO?: string, No_Pais?: string } | null) => {
