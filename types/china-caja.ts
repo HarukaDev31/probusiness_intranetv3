@@ -4,7 +4,7 @@ export interface ChinaContainerData {
   freight_usd: number | null; filling_on: string | null; sailing_on: string | null; arrival_on: string | null
   shipping_line: string | null; destination_port: string | null; free_days: string | null; container_type: string | null; shipper: string | null
   list_updated: boolean; bl_consignee: string | null; bl_description: string | null; bl_number: string | null
-  bl_draft_name: string | null; bl_official_name: string | null; telex: boolean; reservation_open?: boolean
+  bl_draft_name: string | null; bl_official_name: string | null; bl_official_confirmed?: boolean; telex: boolean; reservation_open?: boolean
 }
 
 /** Valores que se guardan de un contenedor. */
@@ -14,6 +14,8 @@ export type ChinaContainerGroup = 'arrived' | 'this_week' | 'no_date' | 'in_tran
 
 export interface ChinaContainer {
   id: number; label: string; country: string; client: string; closed: boolean; closed_on: string | null; closing_on: string | null; cbm: number
+  /** false = consolidado anterior al corte (#20-2026): se muestra sin estado de etapas. */
+  stages_visible?: boolean
   data: ChinaContainerData
   bl_draft_url: string | null; bl_official_url: string | null
   operation: { id: number; code: string; status: string; pending: number } | null

@@ -38,7 +38,7 @@ function checks(row: ChinaContainer) {
   const tone = (done: boolean, due: boolean) => (done ? 'cc-c-green' : due ? 'cc-c-flete' : 'cc-c-faint')
   const collected = row.collection === 'paid'
   return [
-    { code: 'BL', title: 'BL oficial', tone: tone(!!row.data.bl_official_name, row.status.bl_due) },
+    { code: 'BL', title: 'BL oficial', tone: tone(!!row.data.bl_official_name || !!row.data.bl_official_confirmed, row.status.bl_due) },
     { code: 'TLX', title: 'Telex', tone: tone(row.data.telex, row.status.arrival_due) },
     { code: 'COB', title: `Cobro cliente: ${CHINA_COLLECTION[row.collection].label}`, tone: row.collection === 'partial' ? 'cc-c-amber' : tone(collected, true) },
     { code: 'FLT', title: 'Flete pagado', tone: tone(row.freight.paid, row.status.arrival_due) }

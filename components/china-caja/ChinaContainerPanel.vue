@@ -36,9 +36,17 @@
       <span class="cc-caps">CHECKLIST</span>
       <div class="cc-item" :class="state(hasBl, container.status.bl_due)">
         <i>{{ icon(hasBl, container.status.bl_due) }}</i>
-        <span class="cc-stack flex-1 !gap-0"><span class="text-sm font-semibold">BL oficial</span><span class="cc-sub" :class="{ 'cc-cut': hasBl }">{{ uploading ? 'Subiendo…' : container.data.bl_official_name || dueText(container.status.bl_from, container.status.bl_due, '3 semanas tras zarpe', '3 semanas después del zarpe') }}</span></span>
-        <span v-if="hasBl" class="flex gap-1.5"><button type="button" class="cc-btn cc-btn--plain cc-btn--xs" @click="viewer = true">Ver</button><button type="button" class="cc-btn cc-btn--plain cc-btn--xs !text-(--cc-red)" title="Quitar BL" @click="removeBl">Quitar</button></span>
-        <label v-else class="cc-btn cc-btn--soft cc-btn--xs flex-none" :class="{ 'pointer-events-none opacity-60': uploading }"><UIcon :name="uploading ? 'i-lucide-loader-circle' : 'i-lucide-upload'" class="size-[13px]" :class="{ 'animate-spin': uploading }" />{{ uploading ? 'Subiendo' : 'Subir BL' }}<input type="file" class="hidden" :accept="CHINA_FILE_ACCEPT" :disabled="uploading" @change="uploadBl"></label>
+        <span class="cc-stack flex-1 !gap-0"><span class="text-sm font-semibold">BL oficial</span><span class="cc-sub" :class="{ 'cc-cut': !!container.data.bl_official_name }">{{ uploading ? 'Subiendo…' : container.data.bl_official_name || (hasBl ? 'Confirmado sin PDF' : dueText(container.status.bl_from, container.status.bl_due, '3 semanas tras zarpe', '3 semanas después del zarpe')) }}</span></span>
+        <span v-if="hasBl" class="flex gap-1.5">
+          <button v-if="container.data.bl_official_name" type="button" class="cc-btn cc-btn--plain cc-btn--xs" @click="viewer = true">Ver</button>
+          <label v-else class="cc-btn cc-btn--soft cc-btn--xs" :class="{ 'pointer-events-none opacity-60': uploading }"><UIcon name="i-lucide-upload" class="size-[13px]" />Subir BL<input type="file" class="hidden" :accept="CHINA_FILE_ACCEPT" :disabled="uploading" @change="uploadBl"></label>
+          <button type="button" class="cc-btn cc-btn--plain cc-btn--xs !text-(--cc-red)" title="Quitar BL" @click="removeBl">Quitar</button>
+        </span>
+        <!-- PRY-26-0005 (obs. Armando): como el flete, se puede confirmar sin subir el PDF. -->
+        <span v-else class="flex flex-none gap-1.5">
+          <button type="button" class="cc-btn cc-btn--plain cc-btn--xs" title="Confirmar el BL oficial sin subir el PDF" :disabled="uploading" @click="confirmBl">Confirmar</button>
+          <label class="cc-btn cc-btn--soft cc-btn--xs flex-none" :class="{ 'pointer-events-none opacity-60': uploading }"><UIcon :name="uploading ? 'i-lucide-loader-circle' : 'i-lucide-upload'" class="size-[13px]" :class="{ 'animate-spin': uploading }" />{{ uploading ? 'Subiendo' : 'Subir BL' }}<input type="file" class="hidden" :accept="CHINA_FILE_ACCEPT" :disabled="uploading" @change="uploadBl"></label>
+        </span>
       </div>
       <div class="cc-item" :class="state(telex, container.status.arrival_due)">
         <i>{{ icon(telex, container.status.arrival_due) }}</i>
@@ -93,7 +101,7 @@ const telex = ref(false)
 const uploading = ref(false)
 
 const original = (key: string) => String(props.container.data[key as keyof ChinaContainer['data']] ?? '')
-const hasBl = computed(() => !!props.container.data.bl_official_name)
+const hasBl = computed(() => !!props.container.data.bl_official_name || !!props.container.data.bl_official_confirmed)
 const changed = computed(() => TEXT_FIELDS.filter(({ key }) => (form[key] || '') !== original(key)))
 const freightChanged = computed(() => (freight.value ?? null) !== props.container.data.freight_usd)
 const dirty = computed(() => changed.value.length > 0 || freightChanged.value)
@@ -175,6 +183,10 @@ function uploadBl(event: Event) {
 
 function removeBl() {
   showConfirmation('¿Quitar el BL oficial?', 'El contenedor vuelve a quedar sin BL oficial.', () => emit('update', { remove_bl_official: true }))
+}
+
+function confirmBl() {
+  showConfirmation('¿Confirmar el BL oficial?', `${props.container.label} sin subir el PDF.`, () => emit('update', { bl_official_confirmed: true }))
 }
 
 function onTelex(event: Event) {

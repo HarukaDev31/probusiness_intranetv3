@@ -76,6 +76,7 @@ const {
   handleFilterChange,
   clearFilters,
   filterByNc,
+  showOnlyNc,
 } = useCustomers()
 
 const { updateProveedor, updateProveedorEstado } = useCotizacionProveedor()
@@ -353,9 +354,9 @@ const columns: TableColumn<CustomerRow>[] = [
 
 const route = useRoute()
 // La página queda en caché (keepalive): se escucha la URL y no solo el montaje.
-watch(() => route.query.estado, (estado) => { if (estado === 'NC') filterByNc() })
+watch(() => route.query.estado, (estado) => { if (estado === 'NC') showOnlyNc() })
 onMounted(async () => {
-  if (route.query.estado === 'NC') await filterByNc()
+  if (route.query.estado === 'NC') await showOnlyNc()
   else await getCustomers()
 })
 </script>

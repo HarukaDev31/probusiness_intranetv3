@@ -68,7 +68,15 @@
                   <span class="cc-stack flex-1"><span class="text-sm font-medium">Cobro del consolidado en sistema</span><span class="text-xs" :class="container.operation ? 'cc-t-green' : container.operation_to_approve ? 'cc-t-deep' : 'text-(--cc-muted)'">{{ operationText }}</span></span>
                   <button type="button" class="cc-link" @click="navigateTo(operationLink)">Ir a Operaciones →</button>
                 </div>
-                <div class="cc-box cc-box--col">
+                <!-- PRY-26-0005 (obs. Armando): el BL draft (Excel) también se sube arrastrándolo. -->
+                <div
+                  class="cc-box cc-box--col transition-colors"
+                  :class="{ '!border-(--cc-orange) bg-(--cc-orange)/5': draftOver }"
+                  @dragenter.prevent="draftOver = !uploadingDraft"
+                  @dragover.prevent
+                  @dragleave="onDraftLeave"
+                  @drop.prevent="dropDraft"
+                >
                   <div class="flex items-start gap-3">
                     <span class="cc-check !cursor-default mt-0.5" :class="{ on: container.data.bl_draft_name }">{{ container.data.bl_draft_name ? '✓' : '' }}</span>
                     <span class="cc-stack flex-1">
@@ -79,7 +87,7 @@
                         <span class="cc-cut" :title="container.data.bl_draft_name">{{ draftBaseName }}</span>
                         <span v-if="draftExtension" class="flex-none rounded bg-(--cc-empty) px-1.5 text-[11px] font-semibold">{{ draftExtension }}</span>
                       </span>
-                      <span v-else class="cc-sub">Sube el BL draft (solo Excel)</span>
+                      <span v-else class="cc-sub">{{ draftOver ? 'Suelta el Excel aquí' : 'Sube o arrastra el BL draft (solo Excel)' }}</span>
                     </span>
                     <span class="flex flex-none items-center gap-1.5">
                       <template v-if="container.data.bl_draft_name && !uploadingDraft">
@@ -146,9 +154,10 @@ const creating = ref('')
 const newName = ref('')
 const viewer = ref(false)
 const uploadingDraft = ref(false)
+const draftOver = ref(false)
 const copied = ref(false)
 // Un clic en un diálogo (confirmar, error) no debe cerrar el panel.
-const { showConfirmation, modals } = useModal()
+const { showConfirmation, showError, modals } = useModal()
 
 const creatable = (names: string[], label: string) => [...names, { label, value: NEW }]
 const reservation = computed<Field[]>(() => [
@@ -260,7 +269,28 @@ function uploadDraft(event: Event) {
   const file = input.files?.[0]
   // Se limpia para poder volver a elegir el mismo archivo.
   input.value = ''
-  if (!file) return
+  if (file) sendDraft(file)
+}
+
+/** dragleave también salta al pasar sobre los hijos: solo se apaga al salir de la caja. */
+function onDraftLeave(event: DragEvent) {
+  const box = event.currentTarget as HTMLElement
+  if (event.relatedTarget instanceof Node && box.contains(event.relatedTarget)) return
+  draftOver.value = false
+}
+
+function dropDraft(event: DragEvent) {
+  draftOver.value = false
+  const file = event.dataTransfer?.files?.[0]
+  if (!file || uploadingDraft.value) return
+  if (!/\.xlsx?$/i.test(file.name)) {
+    showError('BL draft', 'El BL draft debe ser un Excel (.xlsx o .xls).')
+    return
+  }
+  sendDraft(file)
+}
+
+function sendDraft(file: File) {
   uploadingDraft.value = true
   save({ bl_draft: file })
 }

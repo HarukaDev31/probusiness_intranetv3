@@ -71,7 +71,8 @@ const props = defineProps<{ document: ChinaDocument; operation: ChinaOperation; 
 const emit = defineEmits<{ download: [document: ChinaDocument]; annul: [document: ChinaDocument]; 'mark-current': [document: ChinaDocument] }>()
 
 const isCurrent = computed(() => props.document.status === 'vigente')
-const number = computed(() => props.document.number || `${props.operation.code}-v${props.document.version}`)
+// El N° de factura es el de la operación, sin sufijo de versión (obs. Armando).
+const number = computed(() => props.document.number || props.operation.code)
 const differs = computed(() => props.document.total !== null && Math.abs(Number(props.document.total) - Number(props.operation.total)) >= 0.005)
 const reasonText = computed(() => {
   if (props.document.status === 'anulada') return `Anulada: ${props.document.status_reason || 'sin motivo'}`
