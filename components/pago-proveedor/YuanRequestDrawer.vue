@@ -104,13 +104,6 @@
               <p v-if="provider.needs_notice && !request.incomes.length" class="rounded-lg bg-info/10 px-3.5 py-3 text-sm text-highlighted">
                 Aún no se registra el dinero del socio: el pago queda con el tipo de cambio pendiente y la diferencia se calcula cuando registres el ingreso.
               </p>
-              <div v-if="provider.needs_notice" class="flex flex-col gap-2 rounded-lg bg-muted px-3.5 py-3">
-                <span class="text-sm font-semibold text-highlighted">Aviso al cliente</span>
-                <!-- eslint-disable-next-line vue/no-v-html -->
-                <pre class="whitespace-pre-wrap font-sans text-sm" v-html="whatsappHtml(notice) || 'Cargando aviso…'" />
-                <!-- #2262/#2264: el aviso sale solo al confirmar el pago. -->
-                <span class="text-xs text-muted">Sin importe y sin código de solicitud. Se envía al cliente al confirmar el pago.</span>
-              </div>
               <div class="flex justify-end gap-2">
                 <UButton color="neutral" variant="outline" @click="cancel">Cancelar</UButton>
                 <UButton color="primary" :loading="saving" :disabled="!canPay(provider)" @click="pay(provider.provider_id)">Confirmar pago</UButton>
@@ -128,7 +121,31 @@
                 <span v-else>Sin voucher adjunto</span>
               </span>
             </div>
-            <UButton v-if="provider.can_undo" class="self-start" color="primary" variant="link" :padded="false" :loading="saving" @click="undo(provider)">Deshacer pago</UButton>
+            <!-- PRY-26-0005 (obs. Armando): corregir monto/voucher sin deshacer el pago, mientras Ventas no avance. -->
+            <template v-if="provider.can_undo && activeId === provider.provider_id && mode === 'edit'">
+              <div class="grid grid-cols-2 gap-3">
+                <UFormField label="RMB pagado al proveedor">
+                  <UInput v-model.number="yuanPaid" type="number" min="0" step="0.01" class="w-full font-semibold" />
+                </UFormField>
+                <UFormField label="Fecha de pago">
+                  <UInput v-model="paidOn" type="date" class="w-full" />
+                </UFormField>
+              </div>
+              <YuanFilePick
+                :label="provider.receipt_url ? 'Reemplazar voucher (opcional)' : 'Adjuntar voucher (opcional)'"
+                accept="image/*,.pdf"
+                @pick="(file) => receipt = file"
+              />
+              <div class="flex justify-end gap-2">
+                <UButton color="neutral" variant="outline" @click="cancel">Cancelar</UButton>
+                <UButton color="primary" :loading="saving" :disabled="!(yuanPaid > 0)" @click="saveEdit(provider.provider_id)">Guardar cambios</UButton>
+              </div>
+            </template>
+            <div v-else-if="provider.can_undo" class="flex flex-wrap items-center gap-4">
+              <UButton color="primary" variant="link" :padded="false" @click="startEdit(provider)">Editar pago</UButton>
+              <UButton v-if="provider.receipt_url" color="primary" variant="link" :padded="false" :loading="saving" @click="removeReceipt(provider)">Quitar voucher</UButton>
+              <UButton color="primary" variant="link" :padded="false" :loading="saving" @click="undo(provider)">Deshacer pago</UButton>
+            </div>
           </template>
         </div>
 
@@ -228,7 +245,7 @@ const today = () => new Date().toLocaleDateString('en-CA', { timeZone: 'America/
 
 const saving = ref(false)
 const activeId = ref<number | null>(null)
-const mode = ref<'observe' | 'pay' | null>(null)
+const mode = ref<'observe' | 'pay' | 'edit' | null>(null)
 const note = ref('')
 const yuanPaid = ref(0)
 const paidOn = ref(today())
@@ -303,13 +320,7 @@ async function startPay(provider: SupplierPaymentYuan) {
   mode.value = 'pay'
   yuanPaid.value = provider.yuan_amount
   paidOn.value = today()
-  if (!provider.needs_notice) return
-  try {
-    const response = await PagoProveedorService.yuanNoticeText(provider.provider_id)
-    notice.value = response.data?.message || ''
-  } catch (error: any) {
-    showError('Aviso al cliente', error?.data?.message || 'No se pudo armar el aviso.')
-  }
+  // PRY-26-0005 (obs. Armando): el aviso al cliente ya no se muestra en la vista de China; el back lo envía solo al confirmar.
 }
 
 function canPay(provider: SupplierPaymentYuan) {
@@ -350,6 +361,33 @@ function pay(providerId: number) {
     paidOn: paidOn.value,
     receipt: receipt.value
   }))
+}
+
+function startEdit(provider: SupplierPaymentYuan) {
+  cancel()
+  activeId.value = provider.provider_id
+  mode.value = 'edit'
+  yuanPaid.value = Number(provider.yuan_paid || 0)
+  paidOn.value = provider.paid_on || today()
+}
+
+function saveEdit(providerId: number) {
+  return run('Pago', 'Guardando cambios…', () => PagoProveedorService.updateYuan(providerId, {
+    yuanPaid: yuanPaid.value,
+    paidOn: paidOn.value,
+    receipt: receipt.value
+  }))
+}
+
+function removeReceipt(provider: SupplierPaymentYuan) {
+  showConfirmation('¿Quitar el voucher?', 'El pago sigue registrado; podrás adjuntar otro con «Editar pago».', () => {
+    run('Pago', 'Quitando voucher…', () => PagoProveedorService.updateYuan(provider.provider_id, {
+      yuanPaid: Number(provider.yuan_paid || 0),
+      paidOn: provider.paid_on || today(),
+      receipt: null,
+      removeReceipt: true
+    }))
+  })
 }
 
 function observe(providerId: number) {

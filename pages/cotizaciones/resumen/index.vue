@@ -235,8 +235,9 @@ function onClearFilters() {
   loadCotizaciones(1)
 }
 
+// Clic en TOTAL NC: filtra; si ya está filtrado, lo quita.
 function filterByNc() {
-  filters.estado_china = 'NC'
+  filters.estado_china = filters.estado_china === 'NC' ? 'todos' : 'NC'
   loadCotizaciones(1)
 }
 

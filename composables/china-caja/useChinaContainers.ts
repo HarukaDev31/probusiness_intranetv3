@@ -78,7 +78,7 @@ export function useChinaContainers() {
 
   /** Telex y archivos se guardan sin pantalla de carga; si algo falla se recarga para mostrar lo que quedó guardado. */
   async function update(id: number, values: ChinaContainerValues) {
-    const quiet = Object.keys(values).every((key) => ['telex', 'bl_official', 'remove_bl_official'].includes(key))
+    const quiet = Object.keys(values).every((key) => ['telex', 'bl_official', 'remove_bl_official', 'bl_official_confirmed'].includes(key))
     const action = async () => {
       const updated = await ChinaCajaService.updateContainer(id, values)
       rows.value = rows.value.map((row) => (row.id === updated.id ? updated : row))

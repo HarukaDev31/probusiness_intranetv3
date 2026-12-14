@@ -712,6 +712,8 @@ const etapasColumn: TableColumn<any> = {
   header: 'Etapas',
   cell: ({ row }) => {
     const container = containerOf(row.original.id)
+    // Consolidados anteriores al #20-2026 salen sin estado de etapas (obs. Armando).
+    if (container?.stages_visible === false) return '—'
     return container ? h(ChinaStageCell, { container, onOpen: () => openEtapas(row.original.id) }) : '—'
   },
 }

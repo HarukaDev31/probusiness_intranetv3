@@ -154,10 +154,18 @@ export const useCustomers = () => {
     await getCustomers()
   }
 
+  /** Llegada desde el Inicio con ?estado=NC: siempre aplica el filtro. */
+  const showOnlyNc = async () => {
+    filters.value = { ...filters.value, estado_china: 'NC' }
+    pagination.value.current_page = 1
+    await getCustomers()
+  }
+
+  /** Clic en TOTAL NC: filtra; si ya está filtrado, lo quita (maqueta: «Clic para quitar filtro»). */
   const filterByNc = async () => {
     filters.value = {
       ...filters.value,
-      estado_china: 'NC',
+      estado_china: filters.value.estado_china === 'NC' ? 'todos' : 'NC',
     }
     pagination.value.current_page = 1
     await getCustomers()
@@ -184,5 +192,6 @@ export const useCustomers = () => {
     handleFilterChange,
     clearFilters,
     filterByNc,
+    showOnlyNc,
   }
 }

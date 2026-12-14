@@ -596,6 +596,7 @@ export const    useCotizacionProveedor = () => {
         handlePageChange,
         handleItemsPerPageChange,
         handleFilterChange,
+        filters,
         handleSortChange,
         getProveedorById,
         saveDocumentosChina,

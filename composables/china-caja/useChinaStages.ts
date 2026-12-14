@@ -42,8 +42,11 @@ export function useChinaStages() {
   }
 
   function open(id: number, stage: number | null = null) {
+    const row = rows.value.find((item) => item.id === id)
+    // Consolidados anteriores al #20-2026 no muestran ni abren etapas.
+    if (!row || row.stages_visible === false) return
     selectedId.value = id
-    openStage.value = stage ?? rows.value.find((row) => row.id === id)?.progress.current ?? 1
+    openStage.value = stage ?? row.progress.current ?? 1
   }
 
   /** Guarda sin pantalla de carga: el dato se actualiza en segundo plano y solo avisa si falla. */

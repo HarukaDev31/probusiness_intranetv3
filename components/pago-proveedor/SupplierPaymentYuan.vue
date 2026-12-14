@@ -190,7 +190,8 @@ const columns: TableColumn<SupplierPaymentYuanRequest>[] = [
       h('span', { class: 'text-xs text-toned whitespace-nowrap' }, rmb(providerAmount(provider)))
     ])
   ]))) },
-  { accessorKey: 'usd_total', header: 'Monto USD', meta: { class: moneyColumn }, cell: ({ row }) => stacked(usd(row.original.usd_total), `${rmb(row.original.yuan_total)} · TC ${row.original.exchange_rate}`, 'font-semibold') },
+  // PRY-26-0005 (obs. Armando): sin yuanes ni TC debajo; el monto en yuanes ya va en Proveedores.
+  { accessorKey: 'usd_total', header: 'Monto USD', meta: { class: moneyColumn }, cell: ({ row }) => stacked(usd(row.original.usd_total), '', 'font-semibold') },
   { accessorKey: 'usd_received', header: 'Recibido USD', meta: { class: moneyColumn }, cell: ({ row }) => stacked(row.original.usd_received ? usd(row.original.usd_received) : '—', '') },
   { accessorKey: 'yuan_obtained', header: 'Cambiado RMB', meta: { class: moneyColumn }, cell: ({ row }) => stacked(
     row.original.yuan_obtained ? rmb(row.original.yuan_obtained) : '—',
