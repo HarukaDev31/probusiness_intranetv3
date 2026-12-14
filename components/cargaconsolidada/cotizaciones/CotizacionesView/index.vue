@@ -303,6 +303,7 @@ const { getCotizacionProveedor,
     handlePageChange,
     handleItemsPerPageChange,
     handleFilterChange,
+    filters: filtrosEmbarque,
     handleSortChange,
     sortBy: embarqueSortBy,
     sortOrder: embarqueSortOrder,
@@ -3922,8 +3923,9 @@ const handleFilterChangeProspectos = async (filterType: string, value: string) =
     await getCotizaciones(Number(id))
 }
 
+// Clic en TOTAL NC: filtra; si ya está filtrado, lo quita.
 const filterByNc = async () => {
-    await handleFilterChange('estado_china', 'NC')
+    await handleFilterChange('estado_china', filtrosEmbarque.value.estado_china === 'NC' ? 'todos' : 'NC')
 }
 
 const syncTabRoute = async (targetTab: 'prospectos' | 'embarque' | 'pagos') => {

@@ -203,7 +203,7 @@ const nextVersion = computed(() => Math.max(0, ...history.value.map((doc) => doc
 const canIssue = computed(() => !(locked.value && current.value))
 const needsReasonBox = computed(() => !(mode.value === 'new' && !history.value.length))
 const quickReasons = computed(() => (mode.value === 'annul' ? CHINA_INVOICE_QUICK_REASONS.annul : mode.value === 'current' ? CHINA_INVOICE_QUICK_REASONS.current : CHINA_INVOICE_QUICK_REASONS.new))
-const label = computed(() => (target.value ? `${props.operation?.code}-v${target.value.version}` : ''))
+const label = computed(() => (target.value ? `${props.operation?.code}` : ''))
 const reasonTitle = computed(() => {
   if (mode.value === 'new') return history.value.length ? '¿Por qué generas una versión nueva?' : 'Generar la primera factura'
   if (mode.value === 'current') return `¿Por qué ${label.value} pasa a ser la vigente?`

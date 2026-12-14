@@ -555,6 +555,16 @@ export class PagoProveedorService extends BaseService {
     return this.apiCall<Uno<SupplierPaymentYuan>>(`${this.baseUrl}/yuanes/${providerId}`, { method: 'POST', body: form })
   }
 
+  /** Corrige monto, fecha o voucher de un pago registrado, sin deshacerlo. */
+  static async updateYuan(providerId: number, payload: { yuanPaid: number; paidOn: string; receipt: File | null; removeReceipt?: boolean }) {
+    const form = new FormData()
+    form.append('yuan_paid', String(payload.yuanPaid))
+    form.append('paid_on', payload.paidOn)
+    if (payload.receipt) form.append('receipt', payload.receipt)
+    if (payload.removeReceipt) form.append('remove_receipt', '1')
+    return this.apiCall<Uno<SupplierPaymentYuan>>(`${this.baseUrl}/yuanes/${providerId}/editar`, { method: 'POST', body: form })
+  }
+
   static async undoYuan(providerId: number) {
     return this.apiCall<Uno<SupplierPaymentYuan>>(`${this.baseUrl}/yuanes/${providerId}/deshacer`, { method: 'POST' })
   }

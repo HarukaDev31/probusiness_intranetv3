@@ -156,6 +156,7 @@ const { getCotizacionProveedor,
     handlePageChange,
     handleItemsPerPageChange,
     handleFilterChange,
+    filters: filtrosEmbarque,
     resetFiltersProveedor,
     exportData: exportEmbarqueData,
     refreshRotuladoStatus,
@@ -2659,8 +2660,9 @@ const handleFilterChangeProspectos = async (filterType: string, value: string) =
     await getCotizaciones(Number(id))
 }
 
+// Clic en TOTAL NC: filtra; si ya está filtrado, lo quita.
 const filterByNc = async () => {
-    await handleFilterChange('estado_china', 'NC')
+    await handleFilterChange('estado_china', filtrosEmbarque.value.estado_china === 'NC' ? 'todos' : 'NC')
 }
 
 // Watch inmediato para la carga inicial
