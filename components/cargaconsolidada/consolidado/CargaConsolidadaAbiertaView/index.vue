@@ -110,11 +110,7 @@
                   :model-value="row.estado_china"
                   variant="subtle"
                   disabled
-                  :items="[
-                    { label: 'PENDIENTE', value: 'PENDIENTE' },
-                    { label: 'RECIBIENDO', value: 'RECIBIENDO' },
-                    { label: 'COMPLETADO', value: 'COMPLETADO' }
-                  ]"
+                  :items="estadoSelectItems"
                   :class="STATUS_BG_CLASSES[(row.estado_china) as keyof typeof STATUS_BG_CLASSES] + ' text-sm py-2 px-3 rounded-full'"
                 />
               </div>
@@ -158,7 +154,7 @@ import type { TableColumn, TableRow } from '@nuxt/ui'
 import type { FilterConfig } from '~/types/data-table'
 import type { ContenedorFacetKey } from '~/types/cargaconsolidada/contenedor'
 import { useConsolidado } from '~/composables/cargaconsolidada/useConsolidado'
-import { ESTADO_LABEL_MAP_ALMACEN, ESTADO_LABEL_MAP_ENCARGADO } from '~/components/cargaconsolidada/consolidado/CargaConsolidadaCompletadosView/constants'
+import { ESTADO_LABEL_MAP_ALMACEN, ESTADO_LABEL_MAP_DEFAULT, ESTADO_LABEL_MAP_ENCARGADO } from '~/components/cargaconsolidada/consolidado/CargaConsolidadaCompletadosView/constants'
 import ConsolidadoFilterBar from '~/components/cargaconsolidada/consolidado/ConsolidadoFilterBar.vue'
 import ConsolidadoCodificadoHeader from '~/components/cargaconsolidada/consolidado/ConsolidadoCodificadoHeader.vue'
 import { translateTableText, usesEnglishTableHeaders } from '~/constants/table-headers-i18n'
@@ -466,17 +462,14 @@ const columns: TableColumn<any>[] = [
     cell: ({ row }) => {
       const estado = row.getValue('estado_china') as string
       const color = getColorByEstado(estado)
-      const selectNode = h(USelect as any, {
+      return h(USelect as any, {
         modelValue: estado,
         variant: 'subtle',
         color: color,
         disabled: true,
         class: STATUS_BG_CLASSES[estado as keyof typeof STATUS_BG_CLASSES],
-        items: [
-          ...CHINA_STATUS_OPTIONS,
-        ],
+        items: estadoSelectItems.value,
       })
-      return selectNode
     },
   },
   { accessorKey: 'cbm_total_peru', header: cbmFlagHeader(destinoCbmFlag), cell: ({ row }) => formatNumber(row.getValue('cbm_total_peru'), 2) },
@@ -742,6 +735,18 @@ const getColumns = () => {
   }
   return result
 }
+
+const getEstadoLabel = (estado: string) => {
+  if (!estado) return 'N/A'
+  if (isEncargadoChina.value) return ESTADO_LABEL_MAP_ENCARGADO[estado] || estado
+  if (isAlmacen.value) return ESTADO_LABEL_MAP_ALMACEN[estado] || estado
+  return ESTADO_LABEL_MAP_DEFAULT[estado] || estado
+}
+
+/** Almacén China: WAITING / RECEIVING / FINISH. Encargado China y el resto: español. */
+const estadoSelectItems = computed(() => (
+  ['PENDIENTE', 'RECIBIENDO', 'COMPLETADO'] as const
+).map((value) => ({ value, label: getEstadoLabel(value) })))
 
 const getColorByEstado = (estado: string) => {
   if (!estado) return 'neutral'

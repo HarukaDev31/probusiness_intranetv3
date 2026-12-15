@@ -35,8 +35,22 @@
         @export="exportClientes"
         @filter-change="handleFilterChange"
       >
-        <!-- Almacén / Encargado China: barra de filtros de la maqueta (multi-selección con conteo). -->
+        <!-- Almacén / Encargado China: indicadores arriba (como Operaciones) y una sola barra de filtros. -->
         <template #filters>
+          <div v-if="isEncargadoChina" class="mb-4 grid grid-cols-3 overflow-hidden rounded-2xl bg-default shadow-[0_6px_20px_rgba(30,42,59,.06)]">
+            <button
+              v-for="item in estadoIndicadores"
+              :key="item.value"
+              type="button"
+              class="flex flex-col gap-1.5 border-b-[3px] border-r border-default px-5 py-4 text-left transition-colors hover:bg-elevated last:border-r-0"
+              :class="estadoActivo(item.value) ? 'border-b-primary bg-primary/10' : 'border-b-transparent'"
+              :aria-pressed="estadoActivo(item.value)"
+              @click="selectEstado(item.value)"
+            >
+              <span class="flex items-center gap-2 text-[13px] text-toned"><span class="size-2.5 flex-none rounded-full" :class="item.dot" />{{ item.label }}</span>
+              <span class="text-[26px] font-bold leading-none text-highlighted">{{ item.count }}</span>
+            </button>
+          </div>
           <ConsolidadoFilterBar
             v-if="isAlmacen"
             :title="isEncargadoChina ? 'Carga Consolidada Completada' : translateTableText('Carga Consolidada Completada', currentRole)"
@@ -54,21 +68,6 @@
             @change="handleFilterChange"
             @clear="clearBarFilters"
           />
-          <!-- Encargado China: mismos indicadores de estado que Operaciones. -->
-          <div v-if="isEncargadoChina" class="mb-4 grid grid-cols-3 overflow-hidden rounded-2xl bg-default shadow-[0_6px_20px_rgba(30,42,59,.06)]">
-            <button
-              v-for="item in estadoIndicadores"
-              :key="item.value"
-              type="button"
-              class="flex flex-col gap-1.5 border-b-[3px] border-r border-default px-5 py-4 text-left transition-colors hover:bg-elevated last:border-r-0"
-              :class="estadoActivo(item.value) ? 'border-b-primary bg-primary/10' : 'border-b-transparent'"
-              :aria-pressed="estadoActivo(item.value)"
-              @click="selectEstado(item.value)"
-            >
-              <span class="flex items-center gap-2 text-[13px] text-toned"><span class="size-2.5 flex-none rounded-full" :class="item.dot" />{{ item.label }}</span>
-              <span class="text-[26px] font-bold leading-none text-highlighted">{{ item.count }}</span>
-            </button>
-          </div>
           <ConsolidadoFilterBar
             v-else
             title="Carga Consolidada Completada"
@@ -122,11 +121,7 @@
                   :model-value="row.estado_china"
                   variant="subtle"
                   disabled
-                  :items="[
-                    { label: 'PENDIENTE', value: 'PENDIENTE' },
-                    { label: 'RECIBIENDO', value: 'RECIBIENDO' },
-                    { label: 'COMPLETADO', value: 'COMPLETADO' }
-                  ]"
+                  :items="estadoSelectItems"
                   :class="STATUS_BG_CLASSES[(row.estado_china) as keyof typeof STATUS_BG_CLASSES] + ' text-sm py-2 px-3 rounded-full'"
                 />
               </div>
@@ -480,17 +475,14 @@ const columns: TableColumn<any>[] = [
     cell: ({ row }) => {
       const estado = row.getValue('estado_china') as string
       const color = getColorByEstado(estado)
-      const selectNode = h(USelect as any, {
+      return h(USelect as any, {
         modelValue: estado,
         variant: 'subtle',
         color: color,
         disabled: true,
         class: STATUS_BG_CLASSES[estado as keyof typeof STATUS_BG_CLASSES],
-        items: [
-          ...CHINA_STATUS_OPTIONS,
-        ],
+        items: estadoSelectItems.value,
       })
-      return selectNode
     },
   },
   { accessorKey: 'cbm_total_peru', header: cbmFlagHeader(destinoCbmFlag), cell: ({ row }) => formatNumber(row.getValue('cbm_total_peru'), 2) },
@@ -802,6 +794,11 @@ const getEstadoLabel = (estado: string) => {
   }
   return ESTADO_LABEL_MAP_DEFAULT[estado] || estado
 }
+
+/** Almacén China: WAITING / RECEIVING / FINISH. Encargado China y el resto: español. */
+const estadoSelectItems = computed(() => (
+  ['PENDIENTE', 'RECIBIENDO', 'COMPLETADO', 'CERRADO'] as const
+).map((value) => ({ value, label: getEstadoLabel(value) })))
 
 const getColorByEstado = (estado: string) => {
   if (!estado) return 'neutral'
