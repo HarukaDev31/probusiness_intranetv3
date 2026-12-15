@@ -47,20 +47,22 @@ export const ESTADOS_CONFIG = {
             { label: 'Todos', value: 'todos' },
             { label: 'WAITING', value: 'WAITING' },
             { label: 'RECEIVING', value: 'RECEIVING' },
-            { label: 'FINISH', value: 'FINISH' }
+            { label: 'FILLED', value: 'FINISH' }
         ],
         mapeo: {
             'PENDIENTE': 'WAITING',
             'RECIBIENDO': 'RECEIVING',
-            'COMPLETADO': 'FINISH',
+            'COMPLETADO': 'FILLED',
             'WAITING': 'WAITING',
             'RECEIVING': 'RECEIVING',
-            'FINISH': 'FINISH'
+            'FINISH': 'FILLED',
+            'FILLED': 'FILLED'
         },
         colores: {
             'WAITING': 'warning',
             'RECEIVING': 'info',
-            'FINISH': 'success'
+            'FINISH': 'success',
+            'FILLED': 'success'
         }
     },
     default: {
@@ -68,20 +70,23 @@ export const ESTADOS_CONFIG = {
             { label: 'Todos', value: 'todos' },
             { label: 'PENDIENTE', value: 'PENDIENTE' },
             { label: 'RECIBIENDO', value: 'RECIBIENDO' },
-            { label: 'COMPLETADO', value: 'COMPLETADO' }
+            { label: 'LLENADO', value: 'COMPLETADO' }
         ],
         mapeo: {
             'WAITING': 'PENDIENTE',
             'RECEIVING': 'RECIBIENDO',
-            'FINISH': 'COMPLETADO',
+            'FINISH': 'LLENADO',
+            'FILLED': 'LLENADO',
             'PENDIENTE': 'PENDIENTE',
             'RECIBIENDO': 'RECIBIENDO',
-            'COMPLETADO': 'COMPLETADO'
+            'COMPLETADO': 'LLENADO',
+            'LLENADO': 'LLENADO'
         },
         colores: {
             'PENDIENTE': 'warning',
             'RECIBIENDO': 'info',
-            'COMPLETADO': 'success'
+            'COMPLETADO': 'success',
+            'LLENADO': 'success'
         }
     }
 } as const

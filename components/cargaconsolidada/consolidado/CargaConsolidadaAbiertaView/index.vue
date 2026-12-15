@@ -743,7 +743,7 @@ const getEstadoLabel = (estado: string) => {
   return ESTADO_LABEL_MAP_DEFAULT[estado] || estado
 }
 
-/** Almacén China: WAITING / RECEIVING / FINISH. Encargado China y el resto: español. */
+/** Almacén China: WAITING / RECEIVING / FILLED. Encargado China y el resto: español (Llenado). */
 const estadoSelectItems = computed(() => (
   ['PENDIENTE', 'RECIBIENDO', 'COMPLETADO'] as const
 ).map((value) => ({ value, label: getEstadoLabel(value) })))

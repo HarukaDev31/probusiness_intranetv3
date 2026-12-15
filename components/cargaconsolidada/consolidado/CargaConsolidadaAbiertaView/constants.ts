@@ -8,13 +8,13 @@ export const ALMACEN_STATUS_OPTIONS = [
   { label: 'Todos', value: 'todos' },
   { label: 'WAITING', value: 'WAITING' },
   { label: 'RECEIVING', value: 'RECEIVING' },
-  { label: 'FINISH', value: 'FINISH' },
+  { label: 'FILLED', value: 'FINISH' },
 ] as const
 
 export const CHINA_STATUS_OPTIONS = [
   { label: 'PENDIENTE', value: 'PENDIENTE' },
   { label: 'RECIBIENDO', value: 'RECIBIENDO' },
-  { label: 'COMPLETADO', value: 'COMPLETADO' },
+  { label: 'LLENADO', value: 'COMPLETADO' },
 ] as const
 
 export const DOCUMENTACION_STATUS_OPTIONS = [
