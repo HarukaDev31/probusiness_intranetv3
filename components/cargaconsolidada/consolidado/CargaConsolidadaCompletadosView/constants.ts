@@ -45,3 +45,6 @@ export const ESTADO_LABEL_MAP_DEFAULT: Record<string, string> = {
   COMPLETADO: 'COMPLETADO',
   CERRADO: 'CERRADO',
 }
+
+/** Encargado China ve los mismos estados del almacén, en español. */
+export const ESTADO_LABEL_MAP_ENCARGADO: Record<string, string> = ESTADO_LABEL_MAP_DEFAULT
