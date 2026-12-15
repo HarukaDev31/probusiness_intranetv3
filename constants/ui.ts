@@ -12,6 +12,8 @@ export const STATUS_BG_CLASSES = {
     WAITING: 'bg-yellow-500 text-white dark:bg-yellow-500 dark:text-white',
     RECEIVING: 'bg-blue-500 text-white dark:bg-blue-500 dark:text-white',
     FINISH: 'bg-green-500 text-white dark:bg-green-500 dark:text-white',
+    FILLED: 'bg-green-500 text-white dark:bg-green-500 dark:text-white',
+    LLENADO: 'bg-green-500 text-white dark:bg-green-500 dark:text-white',
     CONFIRMADO: 'bg-green-600 text-white dark:bg-green-600 dark:text-white',
     COTIZADO: 'bg-blue-500 text-white dark:bg-blue-500 dark:text-white  ',
     LOADED: 'bg-green-500 text-white dark:bg-green-500 dark:text-white   ',

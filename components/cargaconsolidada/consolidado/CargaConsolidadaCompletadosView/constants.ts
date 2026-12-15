@@ -9,15 +9,16 @@ export const ALMACEN_STATUS_OPTIONS = [
   { label: 'Todos', value: 'todos' },
   { label: 'WAITING', value: 'WAITING' },
   { label: 'RECEIVING', value: 'RECEIVING' },
-  { label: 'FINISH', value: 'FINISH' },
-  // Completados con las 3 etapas listas (el back lo marca con china_cerrado_at).
+  { label: 'FILLED', value: 'FINISH' },
+  // Cerrados: las 3 etapas listas (el back lo marca con china_cerrado_at).
   { label: 'CLOSED', value: 'CERRADO' },
 ] as const
 
 export const CHINA_STATUS_OPTIONS = [
   { label: 'PENDIENTE', value: 'PENDIENTE' },
   { label: 'RECIBIENDO', value: 'RECIBIENDO' },
-  { label: 'COMPLETADO', value: 'COMPLETADO' },
+  // Embarcados: la carga ya fue llenada en el contenedor.
+  { label: 'LLENADO', value: 'COMPLETADO' },
 ] as const
 
 export const FINANZAS_STATUS_OPTIONS = [
@@ -29,21 +30,24 @@ export const FINANZAS_STATUS_OPTIONS = [
 export const ESTADO_LABEL_MAP_ALMACEN: Record<string, string> = {
   PENDIENTE: 'WAITING',
   RECIBIENDO: 'RECEIVING',
-  COMPLETADO: 'FINISH',
+  COMPLETADO: 'FILLED',
   CERRADO: 'CLOSED',
   WAITING: 'WAITING',
   RECEIVING: 'RECEIVING',
-  FINISH: 'FINISH',
+  FINISH: 'FILLED',
+  FILLED: 'FILLED',
   CLOSED: 'CLOSED',
 }
 
 export const ESTADO_LABEL_MAP_DEFAULT: Record<string, string> = {
   WAITING: 'PENDIENTE',
   RECEIVING: 'RECIBIENDO',
-  FINISH: 'COMPLETADO',
+  FINISH: 'LLENADO',
+  FILLED: 'LLENADO',
   PENDIENTE: 'PENDIENTE',
   RECIBIENDO: 'RECIBIENDO',
-  COMPLETADO: 'COMPLETADO',
+  COMPLETADO: 'LLENADO',
+  LLENADO: 'LLENADO',
   CERRADO: 'CERRADO',
 }
 
