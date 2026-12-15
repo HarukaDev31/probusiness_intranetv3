@@ -11,7 +11,7 @@ export const ALMACEN_STATUS_OPTIONS = [
   { label: 'RECEIVING', value: 'RECEIVING' },
   { label: 'FINISH', value: 'FINISH' },
   // Completados con las 3 etapas listas (el back lo marca con china_cerrado_at).
-  { label: 'CERRADO', value: 'CERRADO' },
+  { label: 'CLOSED', value: 'CERRADO' },
 ] as const
 
 export const CHINA_STATUS_OPTIONS = [
@@ -30,10 +30,11 @@ export const ESTADO_LABEL_MAP_ALMACEN: Record<string, string> = {
   PENDIENTE: 'WAITING',
   RECIBIENDO: 'RECEIVING',
   COMPLETADO: 'FINISH',
-  CERRADO: 'CERRADO',
+  CERRADO: 'CLOSED',
   WAITING: 'WAITING',
   RECEIVING: 'RECEIVING',
   FINISH: 'FINISH',
+  CLOSED: 'CLOSED',
 }
 
 export const ESTADO_LABEL_MAP_DEFAULT: Record<string, string> = {
