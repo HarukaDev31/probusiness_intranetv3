@@ -261,7 +261,7 @@ const estadoIndicadores = computed(() => {
   const cerrados = conteo.CERRADO ?? 0
   return [
     { value: 'todos', label: 'Todos', count: completados + cerrados || facetsTotal.value, dot: 'bg-inverted' },
-    { value: 'COMPLETADO', label: 'Completados', count: completados, dot: 'bg-success' },
+    { value: 'COMPLETADO', label: 'Llenados', count: completados, dot: 'bg-success' },
     { value: 'CERRADO', label: 'Cerrados', count: cerrados, dot: 'bg-green-700' },
   ]
 })
@@ -795,7 +795,7 @@ const getEstadoLabel = (estado: string) => {
   return ESTADO_LABEL_MAP_DEFAULT[estado] || estado
 }
 
-/** Almacén China: WAITING / RECEIVING / FINISH. Encargado China y el resto: español. */
+/** Almacén China: WAITING / RECEIVING / FILLED. Encargado China y el resto: español (Llenado). */
 const estadoSelectItems = computed(() => (
   ['PENDIENTE', 'RECIBIENDO', 'COMPLETADO', 'CERRADO'] as const
 ).map((value) => ({ value, label: getEstadoLabel(value) })))
