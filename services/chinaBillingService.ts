@@ -20,6 +20,12 @@ import type {
   ChinaSummary
 } from '~/types/china-billing'
 
+/** Nombre del PDF al descargar: sin la versión (-v1, -v2…). */
+function invoiceDownloadName(doc: ChinaDocument) {
+  const name = doc.file_name || `documento-${doc.id}.pdf`
+  return doc.type === 'invoice' ? name.replace(/-v\d+/gi, '') : name
+}
+
 interface Page<T> {
   success: boolean
   data: T[]
@@ -291,7 +297,7 @@ export class ChinaBillingService extends BaseService {
     const objectUrl = window.URL.createObjectURL(blob)
     const link = window.document.createElement('a')
     link.href = objectUrl
-    link.download = doc.file_name || `documento-${doc.id}.pdf`
+    link.download = invoiceDownloadName(doc)
     window.document.body.appendChild(link)
     link.click()
     link.remove()
@@ -304,7 +310,7 @@ export class ChinaBillingService extends BaseService {
     const objectUrl = window.URL.createObjectURL(blob)
     const link = window.document.createElement('a')
     link.href = objectUrl
-    link.download = doc.file_name || `documento-${doc.id}.pdf`
+    link.download = invoiceDownloadName(doc)
     window.document.body.appendChild(link)
     link.click()
     link.remove()

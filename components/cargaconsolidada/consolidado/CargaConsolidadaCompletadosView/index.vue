@@ -46,7 +46,7 @@
             :total="totalRecords"
             :overall="facetsTotal"
             :english="usesEnglishTableHeaders(currentRole) && !isEncargadoChina"
-            :status-labels="ESTADO_LABEL_MAP_ALMACEN"
+            :status-labels="isEncargadoChina ? ESTADO_LABEL_MAP_ENCARGADO : ESTADO_LABEL_MAP_ALMACEN"
             :hidden-statuses="['PENDIENTE', 'RECIBIENDO']"
             :hide-back-button="!backRoute"
             @back="backRoute && navigateTo(backRoute)"
@@ -54,23 +54,20 @@
             @change="handleFilterChange"
             @clear="clearBarFilters"
           />
-          <!-- PRY-26-0005 (obs. Armando): Completado y Cerrado con su cantidad; el segundo clic quita el filtro. -->
-          <div v-if="isEncargadoChina" class="flex flex-col gap-2 px-1 pb-3">
-            <p class="text-sm text-muted">COMPLETADO: China ya cerró el consolidado. CERRADO: las 3 etapas quedaron listas.</p>
-            <div class="flex flex-wrap gap-2">
-              <button
-                v-for="item in estadoIndicadores"
-                :key="item.value"
-                type="button"
-                class="inline-flex items-center gap-2 rounded-full px-3.5 py-1.5 text-sm font-semibold text-white"
-                :class="[item.tone, estadoActivo(item.value) ? 'ring-2 ring-offset-2 ring-primary' : 'opacity-90']"
-                :aria-pressed="estadoActivo(item.value)"
-                @click="toggleEstado(item.value)"
-              >
-                {{ item.label }}
-                <span class="rounded-full bg-white/20 px-2 py-0.5 text-xs">{{ item.count }}</span>
-              </button>
-            </div>
+          <!-- Encargado China: mismos indicadores de estado que Operaciones. -->
+          <div v-if="isEncargadoChina" class="mb-4 grid grid-cols-3 overflow-hidden rounded-2xl bg-default shadow-[0_6px_20px_rgba(30,42,59,.06)]">
+            <button
+              v-for="item in estadoIndicadores"
+              :key="item.value"
+              type="button"
+              class="flex flex-col gap-1.5 border-b-[3px] border-r border-default px-5 py-4 text-left transition-colors hover:bg-elevated last:border-r-0"
+              :class="estadoActivo(item.value) ? 'border-b-primary bg-primary/10' : 'border-b-transparent'"
+              :aria-pressed="estadoActivo(item.value)"
+              @click="selectEstado(item.value)"
+            >
+              <span class="flex items-center gap-2 text-[13px] text-toned"><span class="size-2.5 flex-none rounded-full" :class="item.dot" />{{ item.label }}</span>
+              <span class="text-[26px] font-bold leading-none text-highlighted">{{ item.count }}</span>
+            </button>
           </div>
           <ConsolidadoFilterBar
             v-else
@@ -182,6 +179,7 @@ import {
   DEFAULT_BASE_PATH,
   ESTADO_LABEL_MAP_ALMACEN,
   ESTADO_LABEL_MAP_DEFAULT,
+  ESTADO_LABEL_MAP_ENCARGADO,
   FINANZAS_STATUS_OPTIONS,
   GINO_USER_ID,
 } from './constants'
@@ -264,20 +262,25 @@ function clearBarFilters() {
 
 const estadoIndicadores = computed(() => {
   const conteo = Object.fromEntries((facets.value?.estado_china ?? []).map((item) => [item.value, item.count]))
+  const completados = conteo.COMPLETADO ?? 0
+  const cerrados = conteo.CERRADO ?? 0
   return [
-    { value: 'COMPLETADO', label: 'Completado', count: conteo.COMPLETADO ?? 0, tone: 'bg-green-500' },
-    { value: 'CERRADO', label: 'Cerrado', count: conteo.CERRADO ?? 0, tone: 'bg-green-700' },
+    { value: 'todos', label: 'Todos', count: completados + cerrados || facetsTotal.value, dot: 'bg-inverted' },
+    { value: 'COMPLETADO', label: 'Completados', count: completados, dot: 'bg-success' },
+    { value: 'CERRADO', label: 'Cerrados', count: cerrados, dot: 'bg-green-700' },
   ]
 })
 
 function estadoActivo(estado: string) {
   const actual = filters.value.estado_china
-  if (Array.isArray(actual)) return actual.length === 1 && String(actual[0]).toUpperCase() === estado
-  return String(actual || '').toUpperCase() === estado
+  const values = Array.isArray(actual) ? actual.map((item) => String(item).toUpperCase()) : []
+  const unico = values.length === 1 ? values[0] : (typeof actual === 'string' ? actual.toUpperCase() : '')
+  if (estado === 'todos') return !unico || unico === 'TODOS'
+  return unico === estado
 }
 
-function toggleEstado(estado: string) {
-  handleFilterChange('estado_china', estadoActivo(estado) ? 'todos' : estado)
+function selectEstado(estado: string) {
+  handleFilterChange('estado_china', estado === 'todos' ? 'todos' : estado)
 }
 
 const flagUrlFromPais = (pais?: { Nu_Codigo_Sunat_ISO?: string, No_Pais?: string } | null) => {
@@ -793,6 +796,7 @@ const getColumns = () => {
 
 const getEstadoLabel = (estado: string) => {
   if (!estado) return 'N/A'
+  if (isEncargadoChina.value) return ESTADO_LABEL_MAP_ENCARGADO[estado] || estado
   if (isAlmacen.value) {
     return ESTADO_LABEL_MAP_ALMACEN[estado] || estado
   }

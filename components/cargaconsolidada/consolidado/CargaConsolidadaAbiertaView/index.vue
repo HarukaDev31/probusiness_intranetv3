@@ -46,7 +46,7 @@
             :total="totalRecords"
             :overall="facetsTotal"
             :english="usesEnglishTableHeaders(currentRole) && !isEncargadoChina"
-            :status-labels="ESTADO_LABEL_MAP_ALMACEN"
+            :status-labels="isEncargadoChina ? ESTADO_LABEL_MAP_ENCARGADO : ESTADO_LABEL_MAP_ALMACEN"
             :hidden-statuses="['COMPLETADO', 'CERRADO']"
             :hide-back-button="!backRoute"
             @back="backRoute && navigateTo(backRoute)"
@@ -158,7 +158,7 @@ import type { TableColumn, TableRow } from '@nuxt/ui'
 import type { FilterConfig } from '~/types/data-table'
 import type { ContenedorFacetKey } from '~/types/cargaconsolidada/contenedor'
 import { useConsolidado } from '~/composables/cargaconsolidada/useConsolidado'
-import { ESTADO_LABEL_MAP_ALMACEN } from '~/components/cargaconsolidada/consolidado/CargaConsolidadaCompletadosView/constants'
+import { ESTADO_LABEL_MAP_ALMACEN, ESTADO_LABEL_MAP_ENCARGADO } from '~/components/cargaconsolidada/consolidado/CargaConsolidadaCompletadosView/constants'
 import ConsolidadoFilterBar from '~/components/cargaconsolidada/consolidado/ConsolidadoFilterBar.vue'
 import ConsolidadoCodificadoHeader from '~/components/cargaconsolidada/consolidado/ConsolidadoCodificadoHeader.vue'
 import { translateTableText, usesEnglishTableHeaders } from '~/constants/table-headers-i18n'

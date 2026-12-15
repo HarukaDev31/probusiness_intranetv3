@@ -211,34 +211,6 @@
                   @change="onFile"
                 >
               </label>
-
-              <!-- Maqueta: el título «Aviso al cliente» va fuera del cuadro, como el de la constancia. -->
-              <div class="mb-2 mt-3 flex items-center justify-between gap-2">
-                <p class="text-xs font-bold uppercase tracking-wider text-muted">Aviso al cliente</p>
-              </div>
-              <div class="rounded-lg border border-default px-3 py-2">
-                <!-- eslint-disable-next-line vue/no-v-html -->
-                <pre class="max-h-32 overflow-auto whitespace-pre-wrap font-sans text-[11px] leading-snug" v-html="whatsappHtml(notice) || 'Cargando aviso…'" />
-                <p v-if="noticeSent" class="mt-1 flex items-center gap-1 text-xs font-semibold text-success">
-                  <UIcon name="i-heroicons-check-circle" class="size-4" /> Mensaje enviado al cliente
-                </p>
-                <p v-else-if="!receipt" class="mt-1 text-xs text-muted">Adjunta la constancia para habilitar el envío.</p>
-                <!-- #2296: «Copiar texto» y «Enviar por WhatsApp» como en el resto de mensajes. -->
-                <div class="mt-2 flex flex-wrap justify-end gap-2">
-                  <UButton size="sm" color="neutral" variant="outline" icon="i-lucide-copy" :disabled="!notice" @click="copy(notice, 'Aviso al cliente')">Copiar texto</UButton>
-                  <UButton
-                    v-if="!noticeSent"
-                    size="sm"
-                    color="success"
-                    icon="i-heroicons-paper-airplane"
-                    :loading="saving"
-                    :disabled="!receipt"
-                    @click="sendNotice"
-                  >
-                    Enviar por WhatsApp
-                  </UButton>
-                </div>
-              </div>
             </template>
           </div>
         </div>
@@ -295,7 +267,6 @@ import VoucherViewerModal from '~/components/pago-proveedor/VoucherViewerModal.v
 import { PagoProveedorService } from '~/services/pagoProveedorService'
 import type { SupplierPaymentExecution } from '~/types/pago-proveedor'
 import { useModal } from '~/composables/commons/useModal'
-import { whatsappHtml } from '~/utils/whatsappFormat'
 import { formatNombrePropio } from '~/utils/formatters'
 
 const props = defineProps<{ payment: SupplierPaymentExecution | null }>()
@@ -305,8 +276,6 @@ const { showSuccess, showError } = useModal()
 const realFee = ref<number | null>(null)
 const receipt = ref<File | null>(null)
 const saving = ref(false)
-const notice = ref('')
-const noticeSent = ref(false)
 const previewOpen = ref<{ url: string | null; name: string | null; title: string } | null>(null)
 
 /** Etiquetas: el backend ya manda el tipo legible y la modalidad de la maqueta. */
@@ -336,7 +305,7 @@ const subtitle = computed(() => {
 })
 
 const hintText = computed(() => (props.payment?.can_register
-  ? 'Adjunta la constancia y envía el aviso al cliente para habilitar el registro.'
+  ? 'Adjunta la constancia e ingresa la comisión bancaria real para registrar el pago.'
   : ''))
 
 const executedOn = computed(() => {
@@ -472,7 +441,6 @@ const profitCard = computed(() => {
 
 const canSave = computed(() => !!props.payment?.can_register
   && props.payment.bank_ready
-  && noticeSent.value
   && receipt.value !== null
   && realFee.value !== null
   && Number.isFinite(Number(realFee.value))
@@ -484,23 +452,13 @@ const saveDisabledReason = computed(() => {
   if (!props.payment.bank_ready) return 'Faltan los datos bancarios del proveedor (T-T)'
   if (!receipt.value) return 'Adjunta la constancia del pago'
   if (realFee.value === null) return 'Ingresa la comisión bancaria real'
-  if (!noticeSent.value) return 'Primero envía la constancia al cliente por WhatsApp'
   return ''
 })
 
-watch(() => props.payment?.provider_id, async (id) => {
+watch(() => props.payment?.provider_id, () => {
   realFee.value = props.payment?.can_register ? null : (props.payment?.real_bank_fee ?? null)
   receipt.value = null
-  notice.value = ''
-  noticeSent.value = false
   previewOpen.value = null
-  if (!props.payment?.can_register || !id) return
-  try {
-    const response = await PagoProveedorService.executionNoticeText(id, Number(props.payment.cargo_amount || 0))
-    notice.value = response.data?.message || ''
-  } catch {
-    notice.value = ''
-  }
 }, { immediate: true })
 
 function openPreview(url: string | null, name: string | null, title: string) {
@@ -535,27 +493,14 @@ function onFile(event: Event) {
     return
   }
   receipt.value = file
-  noticeSent.value = false
-}
-
-async function sendNotice() {
-  if (!props.payment || noticeSent.value || !receipt.value) return
-  saving.value = true
-  try {
-    await PagoProveedorService.confirmExecutionNotice(props.payment.provider_id, Number(props.payment.cargo_amount || 0))
-    noticeSent.value = true
-    showSuccess('Aviso', 'Mensaje enviado. Ya puedes registrar el pago.')
-  } catch (error: any) {
-    showError('Aviso', error?.data?.message || error?.message || 'No se pudo guardar el aviso.')
-  } finally {
-    saving.value = false
-  }
 }
 
 async function save() {
   if (!props.payment || realFee.value === null || !receipt.value || !canSave.value) return
   saving.value = true
   try {
+    // El aviso al cliente sale por debajo, sin mostrarlo en esta ventana.
+    await PagoProveedorService.confirmExecutionNotice(props.payment.provider_id, Number(props.payment.cargo_amount || 0))
     await PagoProveedorService.registerExecution(props.payment.provider_id, Number(realFee.value), receipt.value)
     showSuccess('Ejecución de pago', 'La transferencia quedó registrada. El pago pasa a Confirmación.')
     emit('saved')
