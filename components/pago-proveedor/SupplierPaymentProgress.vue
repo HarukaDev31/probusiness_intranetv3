@@ -606,7 +606,10 @@ const infoPendiente = computed(() => !!progress.value?.confirmation.can_send_bal
 const segundoPago = computed(() => {
   const refund = progress.value?.confirmation.payment_two_refund
   if (!refund) return ''
-  return Number(props.tipoCambio) > 0 ? `¥${money(refund.cargo * Number(props.tipoCambio))} ($${money(refund.cargo)})` : `$${money(refund.cargo)}`
+  const yuan = Number(refund.yuan || 0) > 0
+    ? Number(refund.yuan)
+    : (Number(props.tipoCambio) > 0 ? refund.cargo * Number(props.tipoCambio) : 0)
+  return yuan > 0 ? `¥${money(yuan)} ($${money(refund.cargo)})` : `$${money(refund.cargo)}`
 })
 /** Fila «Diferencia de cambio» de Por resolver (ES-61). */
 const diferenciaVista = computed<{ color: 'success' | 'warning' | 'info'; label: string; text: string } | null>(() => {

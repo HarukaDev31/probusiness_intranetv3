@@ -585,6 +585,13 @@ export class PagoProveedorService extends BaseService {
     return this.apiCall<Uno<SupplierPaymentYuan>>(`${this.baseUrl}/yuanes/${providerId}/observar`, { method: 'POST', body })
   }
 
+  static async cambiarValorCarga(solicitudId: number, proveedorId: number, valorCargaRmb: number) {
+    return this.apiCall<Uno<PagoProveedorSolicitud>>(`${this.baseUrl}/solicitudes/${solicitudId}/proveedores/${proveedorId}/valor-carga`, {
+      method: 'POST',
+      body: { valor_carga_rmb: valorCargaRmb }
+    })
+  }
+
   static async decidirPago2(solicitudId: number, proveedorId: number, choice: string, reason?: string) {
     return this.apiCall<Uno<PagoProveedorSolicitud>>(`${this.baseUrl}/solicitudes/${solicitudId}/proveedores/${proveedorId}/pago-2`, {
       method: 'POST',

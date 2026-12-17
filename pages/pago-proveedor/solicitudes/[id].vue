@@ -672,7 +672,7 @@
       <SupplierPaymentWindow
         :open="!!formularioAbierto"
         title="Formulario de la solicitud"
-        subtitle="Vista de lectura: así se llenó el formulario en la Etapa 1."
+        :subtitle="puedeEditarCarga ? 'Corrige el valor de la carga. Lo ya pagado se mantiene y el resto pasa al pago 2.' : 'Vista de lectura: así se llenó el formulario en la Etapa 1.'"
         width-class="max-w-lg sm:max-w-lg"
         @close="formularioAbierto = null"
       >
@@ -683,6 +683,22 @@
               <dd class="text-right text-highlighted">{{ fila.value }}</dd>
             </div>
           </dl>
+          <div v-if="puedeEditarCarga" class="mt-3 space-y-2 rounded-lg border border-default px-3 py-3">
+            <label class="block text-sm font-medium text-highlighted" for="valor-carga-rmb">Valor de la carga (¥)</label>
+            <UInputNumber
+              id="valor-carga-rmb"
+              v-model="valorCargaEdit"
+              :min="0"
+              :step="0.01"
+              :ui="{ increment: 'hidden', decrement: 'hidden', base: 'px-3 text-left' }"
+              class="w-full"
+            />
+            <p v-if="vistaCarga" class="text-sm text-highlighted">
+              El pago 1 (¥{{ dinero(vistaCarga.pagado) }}) pasa a ser el {{ porcentaje(vistaCarga.p1) }}%. El pago 2 queda en {{ porcentaje(vistaCarga.p2) }}% (¥{{ dinero(vistaCarga.resto) }}).
+            </p>
+            <p v-else-if="Number(valorCargaEdit) > 0" class="text-sm text-error">El nuevo valor tiene que ser mayor que los ¥{{ dinero(formularioAbierto.yuan_pagado || 0) }} ya pagados.</p>
+            <p class="text-xs text-muted">El cobro al cliente no cambia. Solo se recalcula el fraccionamiento del pago al proveedor, y el cambio queda en el historial.</p>
+          </div>
           <div v-if="formularioAbierto.moneda !== 'RMB' && formularioAbierto.datos?.beneficiario_nombre" class="flex items-center justify-between gap-2 px-2 text-sm">
             <span class="font-medium text-highlighted">Datos bancarios (T-T)</span>
             <UButton size="xs" color="neutral" variant="outline" icon="i-lucide-eye" @click="abrirDatos(formularioAbierto, true)">Ver datos</UButton>
@@ -711,6 +727,7 @@
         </template>
         <template #footer>
           <UButton color="neutral" variant="outline" @click="formularioAbierto = null">Cerrar</UButton>
+          <UButton v-if="puedeEditarCarga" color="primary" :disabled="!cargaCambioValido" :loading="guardandoCarga" @click="guardarValorCarga">Guardar valor de carga</UButton>
         </template>
       </SupplierPaymentWindow>
 
@@ -908,6 +925,8 @@ const enviandoCuentas = ref(false)
 const voucher = ref<File | null>(null)
 const voucherAbierto = ref<PagoProveedorAbono | null>(null)
 const formularioAbierto = ref<PagoProveedorSolicitudProveedor | null>(null)
+const valorCargaEdit = ref<number | null>(null)
+const guardandoCarga = ref(false)
 const desgloseFormularioAbierto = ref(true)
 const depositoAbierto = ref<{ proveedor: PagoProveedorSolicitudProveedor; abono: PagoProveedorAbono; registrado: number | null } | null>(null)
 const { slaText, slaOverdue } = useSlaCountdown()
@@ -1658,11 +1677,63 @@ function filasFormulario(proveedor: PagoProveedorSolicitudProveedor) {
     { label: 'N. orden', value: proveedor.codigo_solicitud || '—' },
     { label: 'Moneda / tipo de pago', value: rmbProveedor ? 'RMB / Transferencia' : 'USD / T-T' },
     { label: 'Modalidad de abono del cliente', value: proveedor.modalidad_abono === 'fraccionado' ? '2 cuotas' : 'Total' },
-    { label: 'Modalidad de pago al proveedor', value: proveedor.modalidad_pago === 'fraccionado' ? '2 pagos' : 'Total' },
-    { label: 'Valor de la carga', value: valorCarga }
+    { label: 'Modalidad de pago al proveedor', value: proveedor.modalidad_pago === 'fraccionado' ? '2 pagos' : 'Total' }
   ]
+  if (!(proveedor.puede_editar_carga && !soloLectura.value)) filas.push({ label: 'Valor de la carga', value: valorCarga })
   if (rmbProveedor) filas.push({ label: 'Vendedor / N.° de WeChat', value: [proveedor.datos?.vendedor_nombre, proveedor.datos?.wechat].filter(Boolean).join(' / ') || '—' })
   return filas
+}
+
+const puedeEditarCarga = computed(() => !!formularioAbierto.value?.puede_editar_carga && !soloLectura.value)
+
+function yuanDeCarga(proveedor: PagoProveedorSolicitudProveedor) {
+  const tc = Number(solicitud.value?.tipo_cambio || 0)
+  return Number(proveedor.valor_carga_rmb ?? (tc > 0 ? Number(proveedor.valor_carga_usd || 0) * tc : 0))
+}
+
+function porcentaje(valor: number) {
+  return valor.toFixed(2).replace(/\.?0+$/, '')
+}
+
+const vistaCarga = computed(() => {
+  const proveedor = formularioAbierto.value
+  const nuevo = Number(valorCargaEdit.value || 0)
+  const pagado = Number(proveedor?.yuan_pagado || 0)
+  if (!proveedor || !puedeEditarCarga.value || pagado <= 0 || nuevo <= pagado) return null
+  const p1 = Math.round(pagado / nuevo * 10000) / 100
+  const p2 = Math.round((100 - p1) * 100) / 100
+  return { pagado, p1, p2, resto: Math.round((nuevo - pagado) * 100) / 100 }
+})
+
+const cargaCambioValido = computed(() => {
+  const proveedor = formularioAbierto.value
+  if (!proveedor || !vistaCarga.value) return false
+  return Math.abs(Number(valorCargaEdit.value) - yuanDeCarga(proveedor)) >= 0.005
+})
+
+watch(formularioAbierto, (proveedor) => {
+  valorCargaEdit.value = proveedor ? Math.round(yuanDeCarga(proveedor) * 100) / 100 : null
+})
+
+async function guardarValorCarga() {
+  const proveedor = formularioAbierto.value
+  const vista = vistaCarga.value
+  if (!proveedor || !solicitud.value || !vista || !cargaCambioValido.value) return
+  const texto = `El pago 1 queda en ${porcentaje(vista.p1)}% y el pago 2 en ${porcentaje(vista.p2)}% (¥${dinero(vista.resto)}).`
+  guardandoCarga.value = true
+  try {
+    const respuesta = await withSpinner(
+      () => api.changeCargo(solicitud.value!.id, proveedor.id, Number(valorCargaEdit.value)),
+      'Actualizando valor de carga…'
+    )
+    aplicar(respuesta.data)
+    formularioAbierto.value = (respuesta.data.proveedores || []).find(item => item.id === proveedor.id) || null
+    showSuccess('Valor de carga actualizado', texto)
+  } catch (error: any) {
+    showError('Valor de carga', error?.data?.message || error?.message || 'No se pudo actualizar el valor de carga.')
+  } finally {
+    guardandoCarga.value = false
+  }
 }
 
 function verVoucherPorId(id: number) {
