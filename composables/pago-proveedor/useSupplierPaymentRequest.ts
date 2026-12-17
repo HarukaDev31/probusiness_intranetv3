@@ -70,6 +70,9 @@ export function useSupplierPaymentRequest() {
   const decideSurplus = (solicitudId: number, abonoId: number, decision: string) =>
     PagoProveedorService.decidirExcedente(solicitudId, abonoId, decision)
 
+  const changeCargo = (solicitudId: number, proveedorId: number, valorCargaRmb: number) =>
+    PagoProveedorService.cambiarValorCarga(solicitudId, proveedorId, valorCargaRmb)
+
   return {
     getRequest,
     getDataCandidates,
@@ -94,6 +97,7 @@ export function useSupplierPaymentRequest() {
     registerDeposit,
     cancelDeposit,
     chooseContinuation,
-    decideSurplus
+    decideSurplus,
+    changeCargo
   }
 }

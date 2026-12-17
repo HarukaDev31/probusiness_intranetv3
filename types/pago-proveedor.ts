@@ -236,6 +236,10 @@ export interface PagoProveedorSolicitudProveedor {
   estado_nombre: string
   codigo_solicitud: string | null
   puede_editar_etapa1: boolean
+  /** Pago 1 en yuanes ya hecho y el 2 todavía no: Ventas puede corregir el valor de la carga. */
+  puede_editar_carga?: boolean
+  /** Yuanes del pago 1, que se conservan al cambiar la carga. */
+  yuan_pagado?: number | null
   puede_registrar_diferencia?: boolean
   deposito_observado?: boolean
   saldo_sin_observados?: number
@@ -373,7 +377,7 @@ export interface SupplierPaymentProgress {
     exchange_covered: boolean
     exchange_validating: boolean
     balance_sent: boolean
-    payment_two_refund: { cargo: number; admin: number; total: number } | null
+    payment_two_refund: { cargo: number; admin: number; total: number; yuan?: number | null } | null
     decision_due_at: string | null
     decision_overdue: boolean
     decision_due_text?: string | null
