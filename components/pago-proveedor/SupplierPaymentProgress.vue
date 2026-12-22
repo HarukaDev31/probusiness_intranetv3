@@ -405,6 +405,7 @@
     </template>
 
     <CargoChangeCard
+      ref="tarjetaCambio"
       :solicitud-id="solicitudId"
       :proveedor-id="proveedor.id"
       :cambios="progress?.confirmation.cambio_carga || []"
@@ -827,19 +828,13 @@ async function confirmarSinCambio() {
   if (cambioKind.value === 'cuota2') await choose(INSTALLMENT_CHOICE.PROCEED)
   else await choosePayment(PAYMENT_CHOICE.PROCEED)
 }
+const tarjetaCambio = ref<InstanceType<typeof CargoChangeCard> | null>(null)
 async function onCambioGuardado() {
   cambioOpen.value = false
-  showSuccess('Cambio de valor de carga', 'El cambio quedó registrado. Revisa el aviso al cliente.')
+  // Tras confirmar se abre la vista previa del aviso (CV-03).
+  await tarjetaCambio.value?.abrirMensaje(false)
   emit('saved')
-  try {
-    const exacto = false
-    const res = await api.cargoMessage(props.solicitudId, props.proveedor.id, exacto)
-    mensajeCambio.value = res.data
-  } catch {
-    mensajeCambio.value = null
-  }
 }
-const mensajeCambio = ref<{ texto: string } | null>(null)
 
 async function saveRate() {
   if (!rate.value || rate.value <= 0) return

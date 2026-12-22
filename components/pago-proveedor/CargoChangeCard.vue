@@ -1,4 +1,5 @@
 <template>
+  <div>
   <div v-if="cambios.length" class="mt-3 space-y-2">
     <div v-for="cambio in cambios" :key="cambio.id" class="rounded-lg border border-default p-3">
       <div v-if="cambio.aviso_pendiente" class="mb-2 rounded-md bg-warning/10 px-3 py-2 text-sm">
@@ -27,8 +28,13 @@
         </div>
       </div>
     </div>
+  </div>
 
     <SupplierPaymentWindow :open="!!mensaje" title="Mensaje al cliente" subtitle="Revisa el texto y la imagen antes de enviarlo." @close="mensaje = null">
+      <template v-if="mensaje?.cuentas">
+        <p class="text-xs text-muted">Se envía primero la imagen de las cuentas bancarias, después el texto y el detalle.</p>
+        <img src="/images/pago-proveedor/cuentas-bancarias.jpg" alt="Cuentas bancarias" class="w-full rounded-lg border border-default">
+      </template>
       <MensajeWhatsapp v-if="mensaje" :texto="mensaje.texto" />
       <img v-if="mensaje?.imagen_base64" :src="`data:image/png;base64,${mensaje.imagen_base64}`" alt="Detalle del cambio de valor de carga" class="w-full rounded-lg border border-default">
       <template #footer>
@@ -69,7 +75,7 @@ const api = useSupplierPaymentProgress()
 const { showError, showSuccess } = useModal()
 const abierto = ref<number | null>(null)
 const detalle = ref<SupplierPaymentCargoChange | null>(null)
-const mensaje = ref<{ texto: string; imagen_base64: string | null; imagen_nombre: string | null } | null>(null)
+const mensaje = ref<{ texto: string; imagen_base64: string | null; imagen_nombre: string | null; cuentas: boolean } | null>(null)
 const exacto = ref(false)
 const saving = ref(false)
 const cambios = computed(() => props.cambios || [])
@@ -97,14 +103,16 @@ async function enviar() {
   try {
     await api.sendCargoMessage(props.solicitudId, props.proveedorId, exacto.value)
     mensaje.value = null
-    showSuccess('WhatsApp', 'El aviso quedó registrado como enviado.')
+    showSuccess('WhatsApp', 'Aviso enviado al cliente desde el número de ventas.')
     emit('saved')
   } catch (error: any) {
-    showError('WhatsApp', error?.data?.message || error?.message || 'No se pudo registrar el envío.')
+    showError('WhatsApp', error?.data?.message || error?.message || 'No se pudo enviar el mensaje.')
   } finally {
     saving.value = false
   }
 }
+
+defineExpose({ abrirMensaje })
 
 function descargar() {
   if (!mensaje.value?.imagen_base64) return
