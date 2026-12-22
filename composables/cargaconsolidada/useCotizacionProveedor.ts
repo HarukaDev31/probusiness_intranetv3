@@ -25,6 +25,7 @@ export const    useCotizacionProveedor = () => {
     const filterConfig = ref<FilterConfig[]>([
         {
             key: 'estado_china',
+            multipleAsCsv: true,
             label: 'Status',
             placeholder: 'Seleccionar estado',
             options: [

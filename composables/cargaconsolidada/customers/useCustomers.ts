@@ -78,6 +78,7 @@ export const useCustomers = () => {
     },
     {
       key: 'estado_china',
+      multipleAsCsv: true,
       label: 'Estado',
       type: 'select',
       placeholder: 'Seleccionar estado',

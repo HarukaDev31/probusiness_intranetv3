@@ -160,6 +160,7 @@ const filterConfig = computed<FilterConfig[]>(() => [
   },
   {
     key: 'estado_china',
+    multipleAsCsv: true,
     label: 'China',
     type: 'select',
     placeholder: 'Seleccionar estado China',

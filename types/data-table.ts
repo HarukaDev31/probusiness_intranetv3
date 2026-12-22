@@ -28,6 +28,8 @@ export interface FilterConfig {
   options?: FilterOption[]
   /** Si true, permite seleccionar varias opciones (USelect multiple). */
   multiple?: boolean
+  /** Selección múltiple cuyo valor viaja como texto separado por comas («NC,R»). */
+  multipleAsCsv?: boolean
   /** Texto que se muestra tras el filtro en el modo inline (por ejemplo «a» entre «Desde» y «Hasta»). */
   separatorAfter?: string
 }
