@@ -6,9 +6,18 @@
     </div>
     <p class="text-sm text-muted">¿Cambió el valor de carga?</p>
 
-    <div v-if="!changed" class="rounded-lg bg-elevated/60 p-3 text-sm">
+    <div v-if="!changed" class="space-y-2 rounded-lg bg-elevated/60 p-3 text-sm">
       <p class="font-semibold text-highlighted">Valor de carga · solicitud inicial</p>
       <p>{{ moneyLabel(contexto?.valor_actual) }} · {{ contexto?.reparto }}</p>
+      <template v-if="kind === 'pago2'">
+        <p>Pago 1 · {{ contexto?.pct1 }} % · ya pagado <strong>{{ moneyLabel(contexto?.pago1) }}</strong> <span class="text-muted">≈ ${{ money(contexto?.pago1_usd || 0) }}</span></p>
+        <p>Pago 2 · {{ contexto?.pct2 }} % · se realizará <strong>{{ moneyLabel(contexto?.pago2) }}</strong> <span class="text-muted">≈ ${{ money(contexto?.pago2_usd || 0) }}</span></p>
+        <p class="text-xs text-muted">El pago 2 vuelve a Ejecución de pago: Operaciones China lo registrará.</p>
+      </template>
+      <template v-else>
+        <p>Cuota 1 · {{ contexto?.pct1 }} % · ya pagada <strong>{{ moneyLabel(contexto?.cuota1) }}</strong> <span class="text-muted">≈ ${{ money(contexto?.cuota1_usd || 0) }}</span></p>
+        <p>Cuota 2 · {{ contexto?.pct2 }} % · se realizará <strong>{{ moneyLabel(contexto?.cuota2) }}</strong> <span class="text-muted">≈ ${{ money(contexto?.cuota2_usd || 0) }}</span></p>
+      </template>
     </div>
 
     <div v-else class="space-y-3">
@@ -22,6 +31,10 @@
         <p v-if="preview?.valor_usd" class="mt-1 text-xs text-muted">≈ ${{ money(preview.valor_usd) }}</p>
         <p v-if="preview?.below_paid" class="mt-1 text-xs font-semibold text-error">{{ preview.message }}</p>
       </UFormField>
+      <div v-if="preview?.below_paid" class="rounded-lg border border-error/30 bg-error/5 p-3 text-sm">
+        <p class="font-semibold text-error">No se puede guardar</p>
+        <p class="text-xs text-muted">Es menor a lo ya pagado.</p>
+      </div>
       <UFormField v-if="moneda === 'RMB'" label="Tipo de cambio de hoy (1 USD = ? RMB)" required :help="kind === 'cuota2' ? 'Estima la cuota 2; se confirma el día del cobro.' : 'Se aplica a todo el pago 2.'">
         <UInput v-model.number="tc" type="number" min="0" step="0.0001" />
       </UFormField>
@@ -36,13 +49,14 @@
         <p class="text-xs text-muted">{{ motivoTexto.length }}/150</p>
       </UFormField>
       <p v-if="preview?.needs_rate" class="text-sm text-muted">{{ preview.message }}</p>
-      <div v-else-if="preview?.ok" class="rounded-lg border border-default p-3 text-sm">
+      <CargoChangeDetailTable v-else-if="preview?.ok && preview.filas?.length" :filas="preview.filas" />
+      <div v-if="preview?.ok" class="rounded-lg border border-default p-3 text-sm">
         <p class="font-semibold text-highlighted">{{ resultadoTitulo }}</p>
         <p class="text-2xl font-bold text-highlighted">${{ money(preview.monto || 0) }}</p>
         <p class="text-xs text-muted">Carga {{ signed(preview.diff_carga) }} · Bancaria {{ signed(preview.diff_bancaria) }} · Administrativa {{ signed(preview.diff_admin) }}</p>
         <p v-if="preview.tipo === 'reembolso'" class="mt-1 text-xs text-muted">El importe exacto se calcula cuando Operaciones China registre el pago 2 con el tipo de cambio real. Luego lo aprueba Administración.</p>
       </div>
-      <p v-else-if="preview?.message" class="text-sm text-error">{{ preview.message }}</p>
+      <p v-else-if="preview?.message && !preview.below_paid" class="text-sm text-error">{{ preview.message }}</p>
     </div>
 
     <template #footer>
@@ -55,6 +69,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import SupplierPaymentWindow from '~/components/pago-proveedor/SupplierPaymentWindow.vue'
+import CargoChangeDetailTable from '~/components/pago-proveedor/CargoChangeDetailTable.vue'
 import { useSupplierPaymentProgress } from '~/composables/pago-proveedor/useSupplierPaymentProgress'
 import { useModal } from '~/composables/commons/useModal'
 import { useSpinner } from '~/composables/commons/useSpinner'

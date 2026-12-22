@@ -416,7 +416,7 @@ export interface SupplierPaymentCargoChange {
   aviso_pendiente: boolean
   aviso_enviado: boolean
   aviso_exacto_pendiente: boolean
-  detalle: Record<string, unknown> | null
+  detalle: (Record<string, unknown> & { filas?: SupplierPaymentCargoFila[] }) | null
   puede_cambiar: boolean
 }
 
@@ -439,7 +439,38 @@ export interface SupplierPaymentCargoPreview {
   diff_carga?: number
   diff_bancaria?: number
   diff_admin?: number
-  contexto?: { valor_actual: number | null; valor_usd: number; reparto: string; moneda: string; codigo: string | null }
+  filas?: SupplierPaymentCargoFila[]
+  contexto?: {
+    valor_actual: number | null
+    valor_usd: number
+    reparto: string
+    moneda: string
+    codigo: string | null
+    pago1?: number
+    pago1_usd?: number
+    pago2?: number
+    pago2_usd?: number
+    cuota1?: number
+    cuota1_usd?: number
+    cuota2?: number
+    cuota2_usd?: number
+    pct1?: number
+    pct2?: number
+  }
+}
+
+export interface SupplierPaymentCargoFila {
+  label: string
+  sub: string | null
+  antes: number
+  antes_usd: number
+  antes_pct: number | null
+  ahora: number
+  ahora_usd: number
+  ahora_pct: number | null
+  gris: boolean
+  rmb: boolean
+  tc: number | null
 }
 
 export interface PagoProveedorAbono {
