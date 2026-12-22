@@ -275,7 +275,8 @@
                 </div>
               </div>
               <p v-if="!abonosProveedor(proveedor.id).length" class="mb-3 text-sm text-muted">Sin abonos registrados.</p>
-              <UButton v-if="!soloLectura && (proveedor.puede_editar_etapa1 || proveedor.puede_registrar_diferencia) && proveedor.saldo > 0.004" size="sm" color="primary" @click="abrirAbono(proveedor.puede_registrar_diferencia ? proveedor : undefined)">
+              <p v-if="proveedor.progreso?.confirmation?.exchange_rate_pending" class="mb-2 text-sm text-muted">Referencial: confirma el tipo de cambio antes de registrar el depósito.</p>
+              <UButton v-if="!soloLectura && (proveedor.puede_editar_etapa1 || proveedor.puede_registrar_diferencia) && proveedor.saldo > 0.004" size="sm" color="primary" :disabled="!!proveedor.progreso?.confirmation?.exchange_rate_pending" @click="abrirAbono(proveedor.puede_registrar_diferencia ? proveedor : undefined)">
                 {{ proveedor.importe_abonado > 0 ? 'Registrar otro abono' : 'Registrar comprobante' }}
               </UButton>
             </UCard>
