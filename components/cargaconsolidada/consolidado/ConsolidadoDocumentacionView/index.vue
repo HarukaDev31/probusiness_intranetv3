@@ -54,6 +54,7 @@
             <h3 class="text-lg font-semibold text-gray-900 dark:text-white px-3 py-1 rounded">
               {{ folder.folder_name }}
             </h3>
+            <UBadge v-if="folder.desde_china" color="primary" variant="soft" label="Subido desde China" :title="folder.nombre_china || undefined" />
           </div>
           <FileUploader
             :disabled="!canUploadFolder(folder)"
@@ -162,8 +163,9 @@ const canUploadFolder = (folder: { es_packing_list_china?: boolean }) => {
   return props.role === ROLES.DOCUMENTACION || roleEsComoJefeImportacion(props.role)
 }
 
-const canRemoveFolder = (folder: { id?: string | number; es_packing_list_china?: boolean }) => {
-  if (folder.es_packing_list_china || folder.id == 1) return false
+const canRemoveFolder = (folder: { id?: string | number; es_packing_list_china?: boolean; desde_china?: boolean }) => {
+  // Lo subido desde China se reemplaza o quita allá.
+  if (folder.es_packing_list_china || folder.desde_china || folder.id == 1) return false
   if (esContenedorSocio.value) {
     return puedeEditar.value || props.role === ROLES.CONTENEDOR_ALMACEN
   }
