@@ -40,6 +40,19 @@
             @update:model-value="(value) => handleFilterChange(filter.key, value)"
           />
           <USelect
+            v-else-if="filter.multipleAsCsv"
+            :model-value="csvToList(filtersValue?.[filter.key])"
+            :items="(filter.options || []).filter((o) => o.value !== 'todos')"
+            value-key="value"
+            label-key="label"
+            multiple
+            :aria-label="filter.label"
+            :placeholder="filter.options?.find((o) => o.value === 'todos')?.label ?? filter.placeholder"
+            class="w-52"
+            :ui="filterSelectUi"
+            @update:model-value="(value) => handleFilterChange(filter.key, listToCsv(value))"
+          />
+          <USelect
             v-else
             :model-value="(filtersValue && filtersValue[filter.key]) ?? (filter.options?.[0]?.value) ?? ''"
             :items="filter.options"
@@ -167,6 +180,22 @@
                     </UPopover>
                     <!-- Multi-select -->
                     <USelect
+                      v-else-if="filter.multipleAsCsv"
+                      :model-value="csvToList(filtersValue?.[filter.key])"
+                      :items="(filter.options || []).filter((o) => o.value !== 'todos')"
+                      value-key="value"
+                      label-key="label"
+                      multiple
+                      :aria-label="filter.label"
+                      :placeholder="filter.options?.find((o) => o.value === 'todos')?.label ?? filter.placeholder"
+                      class="w-full"
+                      :ui="filterSelectUi"
+                      @click.stop
+                      @focus="handleSelectOpen"
+                      @blur="handleSelectClose"
+                      @update:model-value="(value) => handleFilterChange(filter.key, listToCsv(value))"
+                    />
+                    <USelect
                       v-else-if="filter.multiple"
                       :model-value="Array.isArray(filtersValue?.[filter.key]) ? filtersValue[filter.key] : []"
                       :items="filter.options"
@@ -263,6 +292,22 @@
                           />
                         </template>
                       </UPopover>
+                      <USelect
+                        v-else-if="filter.multipleAsCsv"
+                        :model-value="csvToList(filtersValue?.[filter.key])"
+                        :items="(filter.options || []).filter((o) => o.value !== 'todos')"
+                        value-key="value"
+                        label-key="label"
+                        multiple
+                        :aria-label="filter.label"
+                        :placeholder="filter.options?.find((o) => o.value === 'todos')?.label ?? filter.placeholder"
+                        class="w-full"
+                        :ui="filterSelectUi"
+                        @click.stop
+                        @focus="handleSelectOpen"
+                        @blur="handleSelectClose"
+                        @update:model-value="(value) => handleFilterChange(filter.key, listToCsv(value))"
+                      />
                       <USelect
                         v-else-if="filter.multiple"
                         :model-value="Array.isArray(filtersValue?.[filter.key]) ? filtersValue[filter.key] : []"
@@ -1478,6 +1523,12 @@ const translations = computed(() => {
     primarySearchPlaceholder: 'Buscar por'
   }
 })
+
+// Selección múltiple guardada como texto separado por comas («NC,R»); «todos» = sin filtrar.
+const csvToList = (value: unknown): string[] =>
+  String(value ?? '').split(',').map((item) => item.trim()).filter((item) => item && item !== 'todos')
+const listToCsv = (value: unknown): string =>
+  (Array.isArray(value) ? value.map(String) : []).filter((item) => item && item !== 'todos').join(',') || 'todos'
 
 const displayedFilterConfig = computed(() => {
   const raw = props.filterConfig || []

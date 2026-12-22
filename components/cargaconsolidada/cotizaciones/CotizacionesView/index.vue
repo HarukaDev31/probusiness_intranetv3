@@ -674,6 +674,7 @@ const filterConfigProspectosCoordinacion = ref([
     },
     {
         key: 'estado_china',
+        multipleAsCsv: true,
         label: 'Estado Proveedor',
         type: 'select',
         placeholder: 'Seleccionar estado',
@@ -712,6 +713,7 @@ const filterConfigProspectosAlmacen = ref([
 
     {
         key: 'estado_china',
+        multipleAsCsv: true,
         label: 'Estado Proveedor',
         type: 'select',
         placeholder: 'Seleccionar estado',
@@ -761,6 +763,7 @@ const filterConfigProspectos = ref([
     },
     {
         key: 'estado_china',
+        multipleAsCsv: true,
         label: 'Estado Proveedor',
         type: 'select',
         placeholder: 'Seleccionar estado',
@@ -816,6 +819,7 @@ const filterConfigProspectosSocio = [
     },
     {
         key: 'estado_china',
+        multipleAsCsv: true,
         label: 'Estado Proveedor',
         type: 'select',
         placeholder: 'Seleccionar estado',
