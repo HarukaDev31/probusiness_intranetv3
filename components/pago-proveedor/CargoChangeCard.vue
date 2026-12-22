@@ -40,6 +40,7 @@
 
     <SupplierPaymentWindow :open="!!detalle" title="Detalle del cambio" subtitle="Solo lectura." @close="detalle = null">
       <p v-if="detalle" class="text-sm">Valor {{ simbolo(detalle) }}{{ money(detalle.valor_antes) }} → {{ simbolo(detalle) }}{{ money(detalle.valor_nuevo) }}. {{ detalle.motivo }}.</p>
+      <CargoChangeDetailTable v-if="filasDetalle.length" class="mt-3" :filas="filasDetalle" />
       <template #footer>
         <UButton color="neutral" variant="soft" @click="detalle = null">Cerrar</UButton>
       </template>
@@ -51,9 +52,10 @@
 import { computed, ref } from 'vue'
 import SupplierPaymentWindow from '~/components/pago-proveedor/SupplierPaymentWindow.vue'
 import MensajeWhatsapp from '~/components/pago-proveedor/MensajeWhatsapp.vue'
+import CargoChangeDetailTable from '~/components/pago-proveedor/CargoChangeDetailTable.vue'
 import { useSupplierPaymentProgress } from '~/composables/pago-proveedor/useSupplierPaymentProgress'
 import { useModal } from '~/composables/commons/useModal'
-import type { SupplierPaymentCargoChange } from '~/types/pago-proveedor'
+import type { SupplierPaymentCargoChange, SupplierPaymentCargoFila } from '~/types/pago-proveedor'
 
 const props = defineProps<{
   solicitudId: number
@@ -71,6 +73,14 @@ const mensaje = ref<{ texto: string; imagen_base64: string | null; imagen_nombre
 const exacto = ref(false)
 const saving = ref(false)
 const cambios = computed(() => props.cambios || [])
+const filasDetalle = computed<SupplierPaymentCargoFila[]>(() => {
+  const filas = detalle.value?.detalle?.filas
+  if (!Array.isArray(filas)) return []
+  return filas.filter(esFila)
+})
+function esFila(value: unknown): value is SupplierPaymentCargoFila {
+  return !!value && typeof value === 'object' && 'label' in value && 'antes' in value && 'ahora' in value
+}
 
 async function abrirMensaje(esExacto: boolean) {
   exacto.value = esExacto
