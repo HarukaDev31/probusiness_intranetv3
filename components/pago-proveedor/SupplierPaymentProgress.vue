@@ -1,7 +1,9 @@
 <template>
   <div v-if="progress" class="mt-4 space-y-3">
     <UCard v-if="!readonly && progress.confirmation.exchange_rate_pending" variant="subtle" class="bg-primary/5 ring-primary/25">
-      <p class="mb-2 text-sm font-semibold text-highlighted">Cuota 2: confirma el tipo de cambio del día para cobrarla.</p>
+      <p class="mb-2 text-sm font-semibold text-highlighted">{{ progress.confirmation.cambio_carga_tc?.pago2_pendiente ? 'Tipo de cambio del pago 2 · Pendiente' : 'Cuota 2: confirma el tipo de cambio del día para cobrarla.' }}</p>
+      <p v-if="progress.confirmation.cambio_carga_tc?.pago2_pendiente" class="mb-2 text-xs text-muted">El pago 1 se pagó con 1 USD = {{ progress.confirmation.cambio_carga_tc.tc_pago1 }} RMB; el pago 2 se calcula con el tipo de cambio del día. Se registró 1 USD = {{ progress.confirmation.cambio_carga_tc.tipo_cambio }} RMB al cambiar el valor de carga<span v-if="progress.confirmation.cambio_carga_tc.fecha"> ({{ progress.confirmation.cambio_carga_tc.fecha }})</span>. Confírmalo o cámbialo por el de hoy.</p>
+      <p v-else-if="progress.confirmation.cambio_carga_tc" class="mb-2 text-xs text-muted">Se registró 1 USD = {{ progress.confirmation.cambio_carga_tc.tipo_cambio }} RMB al cambiar el valor de carga<span v-if="progress.confirmation.cambio_carga_tc.fecha"> ({{ progress.confirmation.cambio_carga_tc.fecha }})</span>. Confírmalo o cámbialo por el de hoy.</p>
       <form class="flex flex-wrap items-end gap-2" @submit.prevent="saveRate">
         <UFormField label="Tipo de cambio del día">
           <UInput v-model.number="rate" type="number" min="0" step="0.0001" class="w-32" />
@@ -351,7 +353,7 @@
             </div>
             <template v-if="!readonly && progress.confirmation.can_decide_installment">
               <div class="mt-2 grid grid-cols-2 gap-2">
-                <UButton size="sm" color="neutral" variant="outline" class="justify-center" :loading="saving" @click="choose(INSTALLMENT_CHOICE.PROCEED)">Se realizará</UButton>
+                <UButton size="sm" color="neutral" variant="outline" class="justify-center" :loading="saving" @click="abrirCambio('cuota2')">Se realizará</UButton>
                 <UButton size="sm" color="neutral" variant="outline" class="justify-center" :loading="saving" @click="choose(INSTALLMENT_CHOICE.CANCEL)">No se realizará</UButton>
               </div>
               <p class="mt-2 text-xs text-muted">Si se realiza, se registra el abono de la cuota 2. Si no, el proveedor se cierra sin cobrarla.</p>
@@ -369,7 +371,7 @@
             </div>
             <template v-if="!readonly">
               <div class="mt-2 grid grid-cols-2 gap-2">
-                <UButton size="sm" color="neutral" variant="outline" class="justify-center" :loading="saving" @click="choosePayment(PAYMENT_CHOICE.PROCEED)">Se realizará</UButton>
+                <UButton size="sm" color="neutral" variant="outline" class="justify-center" :loading="saving" @click="abrirCambio('pago2')">Se realizará</UButton>
                 <UButton size="sm" color="neutral" variant="outline" class="justify-center" :loading="saving" @click="abrirCancelacionPago">No se realizará</UButton>
               </div>
               <p v-if="progress.confirmation.payment_two_refund" class="mt-2 text-xs text-muted">Si no se realiza, se devuelve la carga de ese pago y su administrativa (${{ money(progress.confirmation.payment_two_refund.total) }}). La comisión bancaria no se devuelve: el envío a China ya se hizo.</p>
@@ -385,7 +387,6 @@
           <p v-else-if="progress.confirmation.second_payment_choice === PAYMENT_CHOICE.PROCEED" class="mt-2 text-xs text-muted">El pago 2 vuelve a ejecución.</p>
         </UCard>
       </div>
-
       <UCard :ui="bloque">
         <div class="flex flex-wrap items-center justify-between gap-3">
           <div class="min-w-56 flex-1">
@@ -402,6 +403,27 @@
         </div>
       </UCard>
     </template>
+
+    <CargoChangeCard
+      ref="tarjetaCambio"
+      :solicitud-id="solicitudId"
+      :proveedor-id="proveedor.id"
+      :cambios="progress?.confirmation.cambio_carga || []"
+      :es-ventas="!readonly"
+      :readonly="readonly"
+      @saved="emit('saved')"
+    />
+
+    <CargoChangeModal
+      :open="cambioOpen"
+      :solicitud-id="solicitudId"
+      :proveedor-id="proveedor.id"
+      :kind="cambioKind"
+      :moneda="proveedor.moneda"
+      @close="cambioOpen = false"
+      @unchanged="confirmarSinCambio"
+      @saved="onCambioGuardado"
+    />
 
     <SupplierPaymentWindow
       :open="!!balancePreview"
@@ -456,6 +478,8 @@ import { whatsappHtml } from '~/utils/whatsappFormat'
 import { useModal } from '~/composables/commons/useModal'
 import { useSpinner } from '~/composables/commons/useSpinner'
 import { useSupplierPaymentProgress } from '~/composables/pago-proveedor/useSupplierPaymentProgress'
+import CargoChangeModal from '~/components/pago-proveedor/CargoChangeModal.vue'
+import CargoChangeCard from '~/components/pago-proveedor/CargoChangeCard.vue'
 
 const props = withDefaults(defineProps<{
   solicitudId: number
@@ -502,6 +526,9 @@ const differenceSubtitle = computed(() => {
 // The voucher form proposes the amount still owed (VW-16).
 watch(() => props.proveedor.progreso?.confirmation?.exchange_due_usd, (due) => {
   if (due && !difference.importe) difference.importe = due
+}, { immediate: true })
+watch(() => props.proveedor.progreso?.confirmation?.cambio_carga_tc?.tipo_cambio, (tc) => {
+  if (tc && !rate.value) rate.value = tc
 }, { immediate: true })
 const progress = computed(() => props.proveedor.progreso)
 /** Balance ya emitido: se reutiliza mientras el paso y los montos no cambien. */
@@ -790,10 +817,35 @@ async function requestRefund() {
   }
 }
 
+const cambioOpen = ref(false)
+const cambioKind = ref<'pago2' | 'cuota2'>('pago2')
+function abrirCambio(kind: 'pago2' | 'cuota2') {
+  cambioKind.value = kind
+  cambioOpen.value = true
+}
+async function confirmarSinCambio() {
+  cambioOpen.value = false
+  if (cambioKind.value === 'cuota2') await choose(INSTALLMENT_CHOICE.PROCEED)
+  else await choosePayment(PAYMENT_CHOICE.PROCEED)
+}
+const tarjetaCambio = ref<InstanceType<typeof CargoChangeCard> | null>(null)
+async function onCambioGuardado() {
+  cambioOpen.value = false
+  // Tras confirmar se abre la vista previa del aviso (CV-03).
+  await tarjetaCambio.value?.abrirMensaje(false)
+  emit('saved')
+}
+
 async function saveRate() {
   if (!rate.value || rate.value <= 0) return
   saving.value = true
   try {
+    if (progress.value?.confirmation.cambio_carga_tc?.pago2_pendiente) {
+      await withSpinner(() => api.confirmPaymentRate(props.solicitudId, props.proveedor.id, rate.value!), 'Confirmando…')
+      showSuccess('Tipo de cambio', 'Ya puedes registrar el depósito del pago 2.')
+      emit('saved')
+      return
+    }
     await withSpinner(() => api.confirmRate(props.solicitudId, rate.value!), 'Confirmando…')
     showSuccess('Tipo de cambio', 'Ya puedes registrar el abono de la cuota 2.')
     emit('saved')

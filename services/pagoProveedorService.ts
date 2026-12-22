@@ -585,6 +585,39 @@ export class PagoProveedorService extends BaseService {
     return this.apiCall<Uno<SupplierPaymentYuan>>(`${this.baseUrl}/yuanes/${providerId}/observar`, { method: 'POST', body })
   }
 
+  static async vistaPreviaCambioCarga(solicitudId: number, proveedorId: number, body: { kind: string; valor_nuevo?: number; tipo_cambio?: number }) {
+    return this.apiCall<Uno<import('~/types/pago-proveedor').SupplierPaymentCargoPreview>>(`${this.baseUrl}/solicitudes/${solicitudId}/proveedores/${proveedorId}/cambio-carga/vista-previa`, {
+      method: 'POST',
+      body
+    })
+  }
+
+  static async guardarCambioCarga(solicitudId: number, proveedorId: number, form: FormData) {
+    return this.apiCall<Uno<PagoProveedorSolicitud>>(`${this.baseUrl}/solicitudes/${solicitudId}/proveedores/${proveedorId}/cambio-carga`, {
+      method: 'POST',
+      body: form
+    })
+  }
+
+  static async confirmarTipoCambioPago2(solicitudId: number, proveedorId: number, tipoCambio: number) {
+    return this.apiCall<Uno<PagoProveedorSolicitud>>(`${this.baseUrl}/solicitudes/${solicitudId}/proveedores/${proveedorId}/cambio-carga/tipo-cambio`, {
+      method: 'POST',
+      body: { tipo_cambio: tipoCambio }
+    })
+  }
+
+  static async mensajeCambioCarga(solicitudId: number, proveedorId: number, exacto = false) {
+    const query = exacto ? '?exacto=1' : ''
+    return this.apiCall<Uno<{ texto: string; imagen_base64: string | null; imagen_nombre: string | null; plantilla: string | null; cuentas: boolean }>>(`${this.baseUrl}/solicitudes/${solicitudId}/proveedores/${proveedorId}/cambio-carga/mensaje${query}`)
+  }
+
+  static async enviarCambioCarga(solicitudId: number, proveedorId: number, exacto = false) {
+    return this.apiCall<Uno<PagoProveedorSolicitud>>(`${this.baseUrl}/solicitudes/${solicitudId}/proveedores/${proveedorId}/cambio-carga/mensaje`, {
+      method: 'POST',
+      body: { exacto }
+    })
+  }
+
   static async decidirPago2(solicitudId: number, proveedorId: number, choice: string, reason?: string) {
     return this.apiCall<Uno<PagoProveedorSolicitud>>(`${this.baseUrl}/solicitudes/${solicitudId}/proveedores/${proveedorId}/pago-2`, {
       method: 'POST',
