@@ -33,6 +33,26 @@ export function useSupplierPaymentProgress() {
     return PagoProveedorService.confirmarTipoCambio(solicitudId, rate)
   }
 
+  async function previewCargoChange(solicitudId: number, proveedorId: number, body: { kind: string; valor_nuevo?: number; tipo_cambio?: number }) {
+    return PagoProveedorService.vistaPreviaCambioCarga(solicitudId, proveedorId, body)
+  }
+
+  async function saveCargoChange(solicitudId: number, proveedorId: number, form: FormData) {
+    return PagoProveedorService.guardarCambioCarga(solicitudId, proveedorId, form)
+  }
+
+  async function confirmPaymentRate(solicitudId: number, proveedorId: number, rate: number) {
+    return PagoProveedorService.confirmarTipoCambioPago2(solicitudId, proveedorId, rate)
+  }
+
+  async function cargoMessage(solicitudId: number, proveedorId: number, exacto = false) {
+    return PagoProveedorService.mensajeCambioCarga(solicitudId, proveedorId, exacto)
+  }
+
+  async function sendCargoMessage(solicitudId: number, proveedorId: number, exacto = false) {
+    return PagoProveedorService.enviarCambioCarga(solicitudId, proveedorId, exacto)
+  }
+
   async function complete(solicitudId: number, proveedorId: number) {
     return PagoProveedorService.completarProveedor(solicitudId, proveedorId)
   }
@@ -46,6 +66,11 @@ export function useSupplierPaymentProgress() {
     registerDifference,
     requestRefund,
     confirmRate,
+    previewCargoChange,
+    saveCargoChange,
+    confirmPaymentRate,
+    cargoMessage,
+    sendCargoMessage,
     complete
   }
 }

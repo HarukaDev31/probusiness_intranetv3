@@ -387,7 +387,59 @@ export interface SupplierPaymentProgress {
       voucher_url?: string | null
     } | null
     exchange_rate_pending: boolean
+    cambio_carga?: SupplierPaymentCargoChange[]
+    cambio_carga_tc?: { tipo_cambio: number; fecha: string | null; pago2_pendiente: boolean; tc_pago1: number } | null
+    puede_cambiar_pago2?: boolean
+    puede_cambiar_cuota2?: boolean
   }
+}
+
+export interface SupplierPaymentCargoChange {
+  id: number
+  kind: 'pago2' | 'cuota2'
+  kind_label: string
+  fecha: string | null
+  usuario: string | null
+  valor_antes: number
+  valor_nuevo: number
+  moneda: string
+  tipo_cambio: number | null
+  tipo_cambio_actualizado: boolean
+  motivo: string
+  proforma_anterior: string | null
+  proforma_nueva: string | null
+  proforma_subida: string | null
+  resultado: string
+  monto: number
+  reembolso_exacto: number | null
+  estado: string
+  aviso_pendiente: boolean
+  aviso_enviado: boolean
+  aviso_exacto_pendiente: boolean
+  detalle: Record<string, unknown> | null
+  puede_cambiar: boolean
+}
+
+export interface SupplierPaymentCargoPreview {
+  ok: boolean
+  needs_rate?: boolean
+  below_paid?: boolean
+  message?: string
+  tipo?: string
+  monto?: number
+  valor_usd?: number
+  pago2?: number
+  pago2_usd?: number
+  cuota2?: number
+  cuota2_usd?: number
+  total_nuevo?: number
+  total_antes?: number
+  bancaria_nueva?: number
+  admin_nueva?: number
+  diff_carga?: number
+  diff_bancaria?: number
+  diff_admin?: number
+  contexto?: { valor_actual: number | null; valor_usd: number; reparto: string; moneda: string; codigo: string | null }
 }
 
 export interface PagoProveedorAbono {
