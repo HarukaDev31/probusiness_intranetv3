@@ -744,6 +744,7 @@ export interface SupplierPaymentExecutionTotals {
 }
 
 export interface SupplierPaymentYuan {
+  cargo_value_changed?: boolean
   provider_id: number
   request_id: number
   order_number: number | null

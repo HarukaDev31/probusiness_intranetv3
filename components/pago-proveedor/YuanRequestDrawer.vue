@@ -31,6 +31,7 @@
           <div class="flex items-start justify-between gap-3">
             <div class="flex min-w-0 flex-col gap-0.5 text-sm text-toned">
               <span class="text-base font-semibold text-highlighted">{{ provider.supplier_code || 'Sin código' }}<template v-if="provider.supplier_name"> · {{ provider.supplier_name }}</template></span>
+              <UBadge v-if="provider.cargo_value_changed" color="primary" variant="soft" label="Valor de carga modificado" class="self-start" />
               <span>Cliente del socio: <strong>{{ provider.client || '—' }}</strong></span>
               <span v-if="provider.consolidation">Consolidado: <strong>{{ provider.consolidation }}</strong></span>
               <span>T. producto: <strong>{{ provider.product || '—' }}</strong></span>

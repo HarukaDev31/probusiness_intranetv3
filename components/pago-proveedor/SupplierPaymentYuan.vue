@@ -180,6 +180,9 @@ const columns: TableColumn<SupplierPaymentYuanRequest>[] = [
   }, [
     h('div', { class: 'flex min-w-0 flex-col' }, [
       h('span', { class: 'font-bold text-highlighted' }, provider.supplier_code || 'Sin código'),
+      provider.cargo_value_changed
+        ? h(UBadge, { color: 'primary', variant: 'soft', size: 'sm', class: 'self-start', label: 'Valor de carga modificado' })
+        : null,
       // Debajo del código va solo el nombre del cliente, sin etiqueta.
       provider.client
         ? h('span', { class: 'truncate text-xs text-muted', title: provider.client }, provider.client)
