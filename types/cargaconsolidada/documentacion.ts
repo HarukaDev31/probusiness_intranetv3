@@ -10,6 +10,8 @@ export interface DocumentacionFolder {
   type: string | null
   lista_embarque_url: string | null
   es_packing_list_china?: boolean
+  desde_china?: boolean
+  nombre_china?: string | null
 }
 
 export interface DocumentacionResponse {
