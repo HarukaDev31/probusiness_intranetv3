@@ -469,12 +469,13 @@ export interface SupplierPaymentCargoFila {
   antes: number
   antes_usd: number
   antes_pct: number | null
+  antes_tc: number | null
   ahora: number
   ahora_usd: number
   ahora_pct: number | null
+  ahora_tc: number | null
   gris: boolean
   rmb: boolean
-  tc: number | null
 }
 
 export interface PagoProveedorAbono {

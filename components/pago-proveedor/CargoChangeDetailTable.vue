@@ -16,13 +16,11 @@
           </td>
           <td class="px-3 py-2">
             <p>{{ monto(fila.antes, fila.antes_pct, fila.rmb) }}</p>
-            <p v-if="fila.rmb" class="text-xs" :class="fila.gris ? 'text-muted' : 'font-semibold'">÷ {{ fila.tc || '—' }} = ${{ money(fila.antes_usd) }}</p>
-            <p v-else class="text-xs font-semibold">${{ money(fila.antes_usd) }}</p>
+            <p v-if="fila.rmb && fila.antes_tc" class="text-xs" :class="fila.gris ? 'text-muted' : 'font-semibold'">÷ {{ fila.antes_tc }} = ${{ money(fila.antes_usd) }}</p>
           </td>
           <td class="px-3 py-2">
             <p>{{ monto(fila.ahora, fila.ahora_pct, fila.rmb) }}</p>
-            <p v-if="fila.rmb" class="text-xs" :class="fila.gris ? 'text-muted' : 'font-semibold'">÷ {{ fila.tc || '—' }} = ${{ money(fila.ahora_usd) }}</p>
-            <p v-else class="text-xs font-semibold">${{ money(fila.ahora_usd) }}</p>
+            <p v-if="fila.rmb && fila.ahora_tc" class="text-xs" :class="fila.gris ? 'text-muted' : 'font-semibold'">÷ {{ fila.ahora_tc }} = ${{ money(fila.ahora_usd) }}</p>
           </td>
         </tr>
       </tbody>
