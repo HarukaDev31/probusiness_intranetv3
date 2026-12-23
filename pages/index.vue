@@ -1,4 +1,5 @@
 <template>
+  <CubicajePendientePanel class="mx-4 mt-4" />
   <div v-if="isOperativa">
     <HomeOperativa :cards="statsOperativa" :loading="loadingOperativa" :variant="varianteOperativa" :spanish="isEncargadoChina" :message="isEncargadoChina ? chinaPending.summary.value : ''" />
     <ChinaHomePending v-if="isEncargadoChina" :pending="chinaPending" />
@@ -99,6 +100,7 @@ import { esOrganizacionSocio, esRolSocio, ROLES } from '~/constants/roles'
 import { useHomeStats } from '~/composables/cargaconsolidada/home-stats'
 import { useUserRole } from '~/composables/auth/useUserRole'
 import ChinaHomePending from '~/components/china-caja/ChinaHomePending.vue'
+import CubicajePendientePanel from '~/components/cargaconsolidada/cubicaje/CubicajePendientePanel.vue'
 import { useChinaPending } from '~/composables/china-caja/useChinaPending'
 import { useEncargadoChina } from '~/composables/china-caja/useEncargadoChina'
 import { useVerificationCounts } from '~/composables/verificacion/useVerificationCounts'
