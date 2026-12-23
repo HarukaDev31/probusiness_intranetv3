@@ -14,6 +14,7 @@ export type ChinaContainerGroup = 'arrived' | 'this_week' | 'no_date' | 'in_tran
 
 export interface ChinaContainer {
   id: number; label: string; country: string; client: string; closed: boolean; closed_on: string | null; closing_on: string | null; cbm: number
+  cubicaje_maximo?: number
   /** false = consolidado anterior al corte (#20-2026): se muestra sin estado de etapas. */
   stages_visible?: boolean
   data: ChinaContainerData

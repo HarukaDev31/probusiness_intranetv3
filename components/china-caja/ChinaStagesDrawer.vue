@@ -25,11 +25,11 @@
             <div v-if="current === stage.number" class="cc-stage-body">
               <template v-if="stage.locked">
                 <div v-if="stage.number === 1" class="cc-lock flex flex-col gap-2">
-                  <span class="text-(--cc-ink)">La reserva se habilita cuando el contenedor llegue a <strong>60 CBM</strong>.</span>
-                  <span class="block h-2 overflow-hidden rounded bg-(--cc-line2)"><span class="block h-full bg-[#f0b400]" :style="{ width: `${Math.min(100, container.cbm / CHINA_STAGE_CBM * 100)}%` }" /></span>
-                  <span class="cc-sub">{{ container.cbm.toFixed(2) }} de 60 CBM · faltan {{ Math.max(0, CHINA_STAGE_CBM - container.cbm).toFixed(2) }}</span>
+                  <span class="text-(--cc-ink)">La reserva se habilita cuando el contenedor llegue a <strong>{{ limiteReserva }} CBM</strong>.</span>
+                  <span class="block h-2 overflow-hidden rounded bg-(--cc-line2)"><span class="block h-full bg-[#f0b400]" :style="{ width: `${Math.min(100, container.cbm / limiteReserva * 100)}%` }" /></span>
+                  <span class="cc-sub">{{ container.cbm.toFixed(2) }} de {{ limiteReserva }} CBM · faltan {{ Math.max(0, limiteReserva - container.cbm).toFixed(2) }}</span>
                   <span class="flex flex-wrap items-center justify-between gap-2 border-t border-(--cc-line2) pt-2.5">
-                    <span class="cc-sub">Si necesitas reservar antes de completar los 60 CBM, puedes hacerlo ahora.</span>
+                    <span class="cc-sub">Si necesitas reservar antes de completar los {{ limiteReserva }} CBM, puedes hacerlo ahora.</span>
                     <button type="button" class="cc-btn cc-btn--sm" @click="openReservation">Abrir reserva</button>
                   </span>
                 </div>
@@ -147,6 +147,10 @@ const TEXT_KEYS: Array<keyof ChinaContainerData> = ['filling_on', 'sailing_on', 
 const props = defineProps<{ container: ChinaContainer | null; options: ChinaContainerOptions; stage?: number | null }>()
 const emit = defineEmits<{ close: []; save: [id: number, values: ChinaContainerValues] }>()
 
+const limiteReserva = computed(() => {
+  const maximo = Number(props.container?.cubicaje_maximo || 0)
+  return maximo > 0 && maximo < CHINA_STAGE_CBM ? maximo : CHINA_STAGE_CBM
+})
 const current = ref<number | null>(null)
 const form = reactive<Record<string, string>>({})
 const freight = ref<number | null>(null)
@@ -258,7 +262,7 @@ function openReservation() {
   // El id se toma antes: al confirmar, el clic fuera del panel lo cierra y `container` queda en null.
   const id = props.container?.id
   if (!id) return
-  showConfirmation('¿Abrir la reserva sin llegar a 60 CBM?', 'Podrás registrar los datos de la reserva de este contenedor desde ya.', () => {
+  showConfirmation(`¿Abrir la reserva sin llegar a ${limiteReserva.value} CBM?`, 'Podrás registrar los datos de la reserva de este contenedor desde ya.', () => {
     emit('save', id, { reservation_open: true })
     current.value = 1
   })
