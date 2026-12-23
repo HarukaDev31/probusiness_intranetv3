@@ -1,6 +1,5 @@
 <template>
     <div class="">
-        <CubicajePendientePanel v-if="muestraCubicajePendiente" />
         <DataTable v-if="mountedTabs.prospectos" v-show="tab === 'prospectos'" class="inputs-deshabilitados" title="" icon="" :data="cotizaciones" :columns="getProespectosColumns()"
             :show-pagination="true" :loading="tabSwitching || loadingCotizaciones" :current-page="currentPageCotizaciones"
             :total-pages="totalPagesCotizaciones" :total-records="totalRecordsCotizaciones"
@@ -213,7 +212,6 @@ import { USelect, UInput as UInputBase, UButton, UIcon, UBadge, UTooltip, UDropd
 import { useUserRole } from '~/composables/auth/useUserRole'
 import { useModal } from '~/composables/commons/useModal'
 import CreateProspectoModal from '~/components/cargaconsolidada/cotizaciones/CreateProspectoModal/index.vue'
-import CubicajePendientePanel from '~/components/cargaconsolidada/cubicaje/CubicajePendientePanel.vue'
 import { useConsolidado } from '~/composables/cargaconsolidada/useConsolidado'
 import MoveCotizacionModal from '~/components/shared/MoveCotizacionModal/index.vue'
 import PartirCotizacionResumenModal from '~/components/cargaconsolidada/cotizaciones/PartirCotizacionResumenModal/index.vue'
@@ -538,7 +536,6 @@ const isOrgNoAdmin = computed(() => {
 })
 const puedeCrearProspecto = computed(() => !props.scope && (currentRole.value === ROLES.COTIZADOR || isSocio.value))
 const basePath = computed(() => props.basePath)
-const muestraCubicajePendiente = computed(() => String(props.basePath || '').includes('/abiertos'))
 const backBasePath = computed(() => props.backBasePath || props.basePath)
 // Reporte de marketing: abiertos solo cotización preliminar; completados preliminar y final.
 const puedeReporteMarketing = computed(() => !props.scope

@@ -1,7 +1,7 @@
 <template>
-  <CubicajePendientePanel class="mx-4 mt-4" />
   <div v-if="isOperativa">
     <HomeOperativa :cards="statsOperativa" :loading="loadingOperativa" :variant="varianteOperativa" :spanish="isEncargadoChina" :message="isEncargadoChina ? chinaPending.summary.value : ''" />
+    <CubicajePendientePanel class="mx-4 mt-4" />
     <ChinaHomePending v-if="isEncargadoChina" :pending="chinaPending" />
   </div>
   <section v-else-if="isAdministracion" class="content-header px-4 xl:px-4 sm:px-2 pb-6">
@@ -29,6 +29,8 @@
       </button>
     </div>
 
+    <CubicajePendientePanel class="mb-6" />
+
     <div class="rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 p-4">
       <h2 class="text-sm font-semibold text-gray-900 dark:text-white mb-3">Desglose de verificación</h2>
       <div class="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-2">
@@ -47,7 +49,7 @@
       </div>
     </div>
   </section>
-  <section v-else class="content-header px-4 xl:px-4 sm:px-2" style="height: 93vh;">
+  <section v-else class="content-header px-4 xl:px-4 sm:px-2" style="min-height: 93vh;">
     <!-- Hero Section -->
     <div ref="heroRef" class="hero-section relative h-100 bg-cover bg-center bg-no-repeat mb-4 rounded-xl overflow-hidden opacity-0 translate-y-4 transition-all duration-700"
          :class="{ 'opacity-100 translate-y-0': heroVisible }"
@@ -91,6 +93,7 @@
         </div>
       </div>
     </div>
+    <CubicajePendientePanel class="mt-4" />
   </section>
 </template>
 

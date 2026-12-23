@@ -1,7 +1,6 @@
 <template>
   <!-- CFG-26-0064: margen lateral y superior como el prototipo (Almacén conserva su vista). -->
   <div :class="isAlmacen ? '' : 'px-2 pt-4 md:px-6 md:pt-6'">
-    <CubicajePendientePanel />
     <div v-if="isDesktop || role === ROLES.DOCUMENTACION || roleEsComoJefeImportacion(role) || role === ROLES.FINANZAS || isAlmacen">
       <DataTable
         title="Carga Consolidada Abierta"
@@ -168,7 +167,6 @@ import { chinaNumeroColumn, useChinaStages } from '~/composables/china-caja/useC
 import ChinaStageCell from '~/components/china-caja/ChinaStageCell.vue'
 import ChinaStagesDrawer from '~/components/china-caja/ChinaStagesDrawer.vue'
 import CreateConsolidadoModal from '~/components/cargaconsolidada/consolidado/CreateConsolidadoModal/index.vue'
-import CubicajePendientePanel from '~/components/cargaconsolidada/cubicaje/CubicajePendientePanel.vue'
 import PartirConsolidadoModal from '~/components/cargaconsolidada/consolidado/PartirConsolidadoModal/index.vue'
 import { USelect } from '#components'
 import { CUSTOMIZED_ICONS_URL, STATUS_BG_CLASSES } from '~/constants/ui'
