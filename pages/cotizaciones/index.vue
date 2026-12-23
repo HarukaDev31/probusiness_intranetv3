@@ -1,5 +1,6 @@
 <template>
   <div class="md:p-6">
+    <CubicajePendientePanel />
     <DataTable title="Cotizaciones" :show-title="true" icon="i-heroicons-users" :data="cotizaciones" :columns="columns"
       :loading="loading" :current-page="currentPage" :total-pages="totalPages" :total-records="totalRecords"
       :items-per-page="itemsPerPage" :search-query-value="search" :primary-search-value="search"
@@ -88,6 +89,7 @@ import SectionHeader from '~/components/commons/SectionHeader.vue'
 import type { Header } from '~/types/data-table'
 const { cotizaciones, loading, error, pagination, headers, tab, seguimientoFilter, search, itemsPerPage, totalPages, totalRecords, currentPage, filters, filterOptions, handleSearch, handlePageChange, handleItemsPerPageChange, handleFilterChange, getCotizaciones, estadoCotizaciones, deleteCotizacionCalculadora, duplicateCotizacionCalculadora, changeEstadoCotizacionCalculadora, exportCotizacionesList, getRazonesDescarte, createRazonDescarte, deleteRazonDescarte, updateSeguimientoCotizacion } = useCalculadoraImportacion()
 import MotivosDescarteModal from '~/components/calculadora/MotivosDescarteModal/index.vue'
+import CubicajePendientePanel from '~/components/cargaconsolidada/cubicaje/CubicajePendientePanel.vue'
 import type { TableColumn } from '@nuxt/ui'
 import { UButton, USelect, UBadge } from '#components'
 import { createLazyView } from '~/utils/lazyView'

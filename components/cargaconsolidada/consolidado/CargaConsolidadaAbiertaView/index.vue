@@ -1,6 +1,7 @@
 <template>
   <!-- CFG-26-0064: margen lateral y superior como el prototipo (Almacén conserva su vista). -->
   <div :class="isAlmacen ? '' : 'px-2 pt-4 md:px-6 md:pt-6'">
+    <CubicajePendientePanel />
     <div v-if="isDesktop || role === ROLES.DOCUMENTACION || roleEsComoJefeImportacion(role) || role === ROLES.FINANZAS || isAlmacen">
       <DataTable
         title="Carga Consolidada Abierta"
@@ -167,6 +168,7 @@ import { chinaNumeroColumn, useChinaStages } from '~/composables/china-caja/useC
 import ChinaStageCell from '~/components/china-caja/ChinaStageCell.vue'
 import ChinaStagesDrawer from '~/components/china-caja/ChinaStagesDrawer.vue'
 import CreateConsolidadoModal from '~/components/cargaconsolidada/consolidado/CreateConsolidadoModal/index.vue'
+import CubicajePendientePanel from '~/components/cargaconsolidada/cubicaje/CubicajePendientePanel.vue'
 import PartirConsolidadoModal from '~/components/cargaconsolidada/consolidado/PartirConsolidadoModal/index.vue'
 import { USelect } from '#components'
 import { CUSTOMIZED_ICONS_URL, STATUS_BG_CLASSES } from '~/constants/ui'
@@ -474,6 +476,7 @@ const columns: TableColumn<any>[] = [
   },
   { accessorKey: 'cbm_total_peru', header: cbmFlagHeader(destinoCbmFlag), cell: ({ row }) => formatNumber(row.getValue('cbm_total_peru'), 2) },
   { accessorKey: 'cbm_total_china', header: cbmFlagHeader(CUSTOMIZED_ICONS_URL.CHINA), cell: ({ row }) => formatNumber(row.getValue('cbm_total_china'), 2) },
+  { accessorKey: 'cubicaje_maximo', header: 'Máx. CBM', cell: ({ row }) => formatNumber(row.original.cubicaje_maximo ?? 67, 2) },
   {
     accessorKey: 'limite_cbm_imo',
     header: 'Límite CBM IMO',
@@ -598,6 +601,7 @@ const finanzasColumns: TableColumn<any>[] = [
   },
   { accessorKey: 'cbm_total_peru', header: cbmFlagHeader(destinoCbmFlag), cell: ({ row }) => formatNumber(row.getValue('cbm_total_peru'), 2) },
   { accessorKey: 'cbm_total_china', header: cbmFlagHeader(CUSTOMIZED_ICONS_URL.CHINA), cell: ({ row }) => formatNumber(row.getValue('cbm_total_china'), 2) },
+  { accessorKey: 'cubicaje_maximo', header: 'Máx. CBM', cell: ({ row }) => formatNumber(row.original.cubicaje_maximo ?? 67, 2) },
   {
     id: 'actions',
     header: 'Acciones',
@@ -658,6 +662,7 @@ const documentacionColumns: TableColumn<any>[] = [
   },
   { accessorKey: 'cbm_total_peru', header: cbmFlagHeader(destinoCbmFlag), cell: ({ row }) => formatNumber(row.getValue('cbm_total_peru'), 2) },
   { accessorKey: 'cbm_total_china', header: cbmFlagHeader(CUSTOMIZED_ICONS_URL.CHINA), cell: ({ row }) => formatNumber(row.getValue('cbm_total_china'), 2) },
+  { accessorKey: 'cubicaje_maximo', header: 'Máx. CBM', cell: ({ row }) => formatNumber(row.original.cubicaje_maximo ?? 67, 2) },
   {
     accessorKey: 'actions',
     header: 'Acciones',

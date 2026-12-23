@@ -24,6 +24,7 @@ export interface Contenedor {
     tipo_carga: string  
     naviera: string
     tipo_contenedor: string
+    cubicaje_maximo?: number
     canal_control: string
     numero_dua: string
     fecha_zarpe: string
